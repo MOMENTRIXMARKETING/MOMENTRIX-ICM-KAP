@@ -10,22 +10,28 @@ Layer 0. Read this before anything else, every session.
 momentrix-icm-kap-toolkit/
 ├── IDENTITY.md              # layer 0, you are here
 ├── CONTEXT.md               # layer 1: where do I go
+├── STATE.md                 # the handoff: where the work stands
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
+├── AGENTS.md                # adapter, a pointer for every other agent
+├── GEMINI.md                # adapter, the same pointer
+├── .cursorrules             # adapter, the same pointer
 ├── BUILD-CONTRACT.md        # layer 3 rule book: the non-negotiables
 ├── icm.defaults.json        # every budget, glob and section list
 ├── README.md                # the front door
 ├── QUICKSTART.md            # the sixty-second path: NEW, OVER, TRANSFER
+├── ROADMAP.md               # what is built, what is left, in order
+├── CHANGELOG.md             # what changed, release by release
 ├── NOTICE.md                # provenance: the three upstreams
 ├── LICENSE                  # MIT
 ├── .gitignore               # keeps scratch and caches out of git
 ├── .gitattributes           # LF only, the PDF binary
-├── .github/                 # CI: dash, BSD, busybox
+├── .github/                 # CI: dash, BSD, busybox; the copilot adapter
 ├── .claude-plugin/          # the plugin install path
-├── scripts/                 # POSIX sh: check, plan, apply, rollback, loop, lib
+├── scripts/                 # POSIX sh: check, plan, apply, rollback, loop, gate
 ├── skills/                  # ten skills, with icm-orchestra
 ├── spec/                    # rule books and Orchestra contracts
 ├── interview-templates/     # .tmpl a human fills in; no script reads it
-├── docs/                    # methodology, Orchestra, retrofit, paper
+├── docs/                    # methodology, Orchestra, retrofit, audit, paper
 ├── examples/                # raw/wiki pair and three worked workspaces
 ├── _log/                    # this repo's own ledger, proposals, index
 ├── tests/                   # the POSIX harness, plus the python one

@@ -103,3 +103,13 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-11-25 | Patched | BUILD-CONTRACT.md | FP-2026-11-25-01 |
 | 2026-11-25 | Use | icm-log | skills/icm-log/SKILL.md | closes folder, one close file per pull request | ok | 1 |
 | 2026-11-25 | closes folder: one close file per pull request, read with the ledger as one record | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-loop.sh |
+| 2026-12-05 | Miss | 3 | CONTEXT.md | Session Close logged misses and uses but nothing said where the work stood, so each new agent restarted cold and three pull requests sat open and overlapping | a STATE.md handoff, read at Session Start and rewritten at Session Close step 0, checked against the ledger |
+| 2026-12-05 | Miss | 2 | skills/icm-scaffold/SKILL.md | adapters defaulted to none and the check only warned, so an agent on any harness but one had no front door and an adapter could grow rules unseen | adapters on by default as pointers, the check fails one that holds rules or skips the Session Close |
+| 2026-12-05 | Miss | 2 | launchd/README.md | the Mac wrappers and the mirror sync shipped one person's cloud path, name and machine name as defaults in a public repo | ICM_WORKSPACE and ICM_MIRROR_DIR, and a test that greps the repo for the three words |
+| 2026-12-05 | Miss | 2 | .github/workflows/ci.yml | nothing failed a pull request that changed files and never closed, so the close was the step that got dropped | scripts/icm-exit-gate.sh, run by CI on every pull request |
+| 2026-12-05 | Patched | CONTEXT.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | skills/icm-scaffold/SKILL.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | launchd/README.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | .github/workflows/ci.yml | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | phase 0 one front door | ok | 0 |
+| 2026-12-05 | phase 0 one front door: STATE.md, default adapters, strict adapter check, state and review_by checks, exit gate, personal paths removed | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-exit-gate.sh |

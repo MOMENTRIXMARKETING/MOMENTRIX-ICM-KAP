@@ -1,0 +1,35 @@
+# Changelog
+
+What changed, newest first. Dates are the day the change merged or, for Unreleased, the day it was written.
+
+## Unreleased
+
+Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
+
+### Added
+
+- `STATE.md`, the handoff. Installed by every archetype. Session Start reads it, Session Close step 0 rewrites it. Required sections live in `icm.defaults.json`.
+- Adapters on by default: `AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` install beside `CLAUDE.md`. Each is the same two line pointer in plain markdown, no import syntax.
+- `scripts/icm-exit-gate.sh`. Fails a branch that changes files and adds no ledger line and no close file. CI runs it on every pull request.
+- The state check, run with `--drift`: warns when `STATE.md` is older than the newest ledger line, and when any file's `review_by` frontmatter date has passed.
+- `ROADMAP.md`, this file, and `docs/audit/baseline.md`.
+- `STATE.md` and `AGENTS.md` in all three worked examples.
+- Secret file patterns in `.gitignore`.
+
+### Changed
+
+- The adapters check is strict. An adapter that never mentions `IDENTITY.md`, skips the Session Close pointer, or runs over `adapters.ceiling_chars` now fails. It used to warn on the first and ignore the rest.
+- The Session Close gains step 0, state. The four that follow are unchanged.
+- The `CLAUDE.md` block names `STATE.md` in the read order.
+
+### Fixed
+
+- No personal path, owner name or machine name is left in the repo. The Mac job wrappers and the mirror sync read `ICM_WORKSPACE` and `ICM_MIRROR_DIR`.
+
+### Upgrade note
+
+A Mac that re-copies the wrappers under `launchd/` must set `ICM_MIRROR_DIR` first. The old default pointed at one person's cloud folder and is gone.
+
+## 1.0.0
+
+The toolkit as it stood at commit 7dbf862: check, plan, apply, rollback, the loop, the forge, Orchestra.
