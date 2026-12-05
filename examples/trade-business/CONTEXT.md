@@ -7,6 +7,8 @@ Layer 1. You have read `IDENTITY.md`. Now pick the job.
 | Job | Where | Load first | Edge |
 |---|---|---|---|
 | Running a function of the business | `BUSINESS.md` | - | NEXT |
+| Filing an incoming document | `raw/CONTEXT.md` | - | NEXT |
+| Writing or updating a wiki article | `wiki/index.md` | `_config/grounding.md` | NEXT |
 | Checking a naming or folder rule | `_config/conventions.md` | - | NEXT |
 | Checking what a word means here | `_config/glossary.md` | - | NEXT |
 | Checking how it is allowed to sound | `_config/voice.md` | - | NEXT |
@@ -50,5 +52,6 @@ Rule books live in `_config/`. They bind. They are not suggestions and they are 
 | `_config/glossary.md` | This project's terms, and the one meaning each carries |
 | `_config/voice.md` | Audience, tone, vocabulary, evidence standard |
 | `_config/style.md` | Formatting mechanics: headings, tables, links, dates, numbers |
+| `_config/grounding.md` | Anything written into `wiki/` |
 
 Only a human edits a rule book. An agent proposes a change by appending to `_log/FORGE-PROPOSALS.md`.

@@ -16,7 +16,9 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## Decisions Waiting
 
-- none
+One line each: the question, then `Default:` what happens on silence, then `By:` the date that takes effect.
+
+- EXAMPLE job 14: the customer asked to swap the stage two decking for a dearer board. Default: quote the dearer board as a variation and keep the booked day. By: 2099-01-01.
 
 ## Last Agent
 

@@ -10,6 +10,8 @@ Layer 1. Find the job, go to the stage, load only what that stage's job card nam
 | Turn a brief into narration | `02-script/CONTEXT.md` | `_config/voice.md` |
 | Turn narration into a shot list | `03-production/CONTEXT.md` | `_config/style.md` |
 | Assemble what the client receives | `output/CONTEXT.md` | `_config/style.md` |
+| File a source worth keeping | `raw/CONTEXT.md` | - |
+| Find or write what the desk knows | `wiki/index.md` | `_config/grounding.md` |
 | Check what a word means here | `_config/glossary.md` | - |
 | Close a task | `_log/LOOP-LEDGER.md` | - |
 | Propose a rule change | `_log/FORGE-PROPOSALS.md` | - |
@@ -64,5 +66,6 @@ Sub agents carry these four steps too. One that cannot write files reports its l
 | `_config/glossary.md` | the words this desk uses and the one meaning each carries | any wording decision |
 | `_config/voice.md` | who we write for, how narration sounds, what we may not claim | writing anything a viewer hears |
 | `_config/style.md` | formatting: headings, tables, timecodes, numbers | writing or editing markdown |
+| `_config/grounding.md` | the evidence rule for `wiki/` | writing into `wiki/` |
 
 Rule books are edited by a human. An agent proposes a change into `_log/FORGE-PROPOSALS.md` and waits.

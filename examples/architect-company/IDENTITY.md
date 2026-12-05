@@ -19,6 +19,8 @@ architect-company/
 ├── reports/                 # layer 4b: architect reports, one per day
 ├── _config/                 # layer 3: rate card, voice, reporting, conventions
 ├── _log/                    # the append only ledger
+├── raw/                     # layer 4a: immutable sources, never edited
+├── wiki/                    # layer 4b: compiled knowledge, cited to raw/
 ├── finance/                 # department: money in, money out, month end
 │   ├── CONTEXT.md           # layer 2: what finance does
 │   ├── status.md            # its one compiled line
@@ -39,7 +41,7 @@ architect-company/
 
 ## Layers
 
-Layer 0 is this file. Layer 1 is `CONTEXT.md`. Layer 2 is `ARCHITECT.md` and each folder `CONTEXT.md`. Layer 3 is `_config/`. Layer 4b is `status.md` and `reports/`.
+Layer 0 is this file. Layer 1 is `CONTEXT.md`. Layer 2 is `ARCHITECT.md` and each folder `CONTEXT.md`. Layer 3 is `_config/`. Layer 4a is `raw/`. Layer 4b is `wiki/`, `status.md` and `reports/`.
 
 Layers 1 to 3 recurse: a department repeats the shape inside itself. `ARCHITECT.md` is a layer 2 job card for the root folder, not a new layer.
 
@@ -50,5 +52,5 @@ Layers 1 to 3 recurse: a department repeats the shape inside itself. `ARCHITECT.
 3. `status.md` is compiled and never authoritative. If it disagrees with the folder, the folder wins.
 4. The architect does no department work above the small task floor. The floor is in `_config/conventions.md`, not re-argued each morning.
 5. Messages coordinate, files record. A decision that lives only in a conversation was never made.
-6. `_config/` holds rule books. They bind, and no agent edits one.
+6. `_config/` holds rule books. They bind, and no agent edits one. `raw/` is never edited, and every fact in `wiki/` is word for word in a `raw/` file it links.
 7. When the map above stops matching the disk, the map is wrong. Fix the map.

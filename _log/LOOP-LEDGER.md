@@ -146,3 +146,8 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | three unasserted behaviours now held by the harness: survey table, apply's check summary, rollback's hint | 2 | customer result | 1 | 0/0/0/0 | 0 | none | tests/run-tests.sh |
 | 2026-12-05 | Use | tests | tests/run-tests.sh | assertions for the last two unasserted behaviours | ok | 0 |
 | 2026-12-05 | last two unasserted behaviours held: apply refuses an existing backup stamp, rollback stops on a path after its first FAIL | 2 | customer result | 1 | 0/0/0/0 | 0 | none | tests/run-tests.sh |
+| 2026-12-05 | Use | docs | docs/CONTEXT.md | example depth | ok | 0 |
+| 2026-12-05 | example depth: a cited raw and wiki layer in the trade, architect and content examples, held by the harness | 2 | customer result | 1 | 0/0/0/0 | 0 | none | examples/README.md |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | decisions queue | ok | 0 |
+| 2026-12-05 | decisions queue: a decision waiting in STATE.md carries a default and a date, the drift check holds it, the goal contract says queue it and carry on | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | Miss | 2 | tests/run-tests.sh | the concurrent apply test failed once on the dash runner and passed on the same commit in the sibling run; 130 local runs did not reproduce it, and the test printed nothing about the two applies or the rollbacks, so the cause is not known | the test prints both apply logs, every rollback log and the run folders when it fails |

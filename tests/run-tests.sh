@@ -806,11 +806,20 @@ wait "$CP1" 2>/dev/null || true
 wait "$CP2" 2>/dev/null || true
 CI=0
 while [ "$CI" -lt 4 ]; do
-    "$SCRIPTS/icm-rollback.sh" "$D" > /dev/null 2>&1 || true
+    "$SCRIPTS/icm-rollback.sh" "$D" > "$WORK/conc.r$CI" 2>&1 || true
     CI=$((CI + 1))
 done
 assert_same "two concurrent applies leave the original CLAUDE.md recoverable" \
     "$D/CLAUDE.md" "$WORK/conc.orig"
+# This race has failed once on CI and never on a desk. When it fails again it
+# prints both applies and every rollback, so the interleave is on the page.
+if ! cmp -s "$D/CLAUDE.md" "$WORK/conc.orig"; then
+    for CF in conc.a conc.b conc.r0 conc.r1 conc.r2 conc.r3; do
+        printf '     | -- %s --\n' "$CF"
+        sed 's/^/     | /' "$WORK/$CF" 2>/dev/null
+    done
+    ls "$D/.icm/backup" 2>/dev/null | sed 's/^/     | run: /'
+fi
 
 # A stamp that is only a whole second is not unique. CLI-CONTRACT 5.2 makes it
 # <UTC>-<pid>, so the run directory name carries a suffix.
@@ -3371,6 +3380,28 @@ assert_out "the worked trade business has no warning and no FAIL" "warn 0   FAIL
 run "$SCRIPTS/icm-business.sh" --dry-run "$ROOT/examples/trade-business"
 assert_not_out "the worked trade business is complete: a dry run would create nothing" "would create"
 
+# Every worked example carries a raw and wiki layer, and holds its own evidence.
+EX_PY=0
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+    EX_PY=1
+fi
+for EX_N in trade-business architect-company content-pipeline orchestra-pipeline; do
+    EX_D="$ROOT/examples/$EX_N"
+    assert_file "$EX_N has a knowledge index" "$EX_D/wiki/index.md"
+    run find "$EX_D/raw" -type f -name '2*.md'
+    assert_out "$EX_N holds a dated raw capture" "$EX_D/raw/"
+    run grep -rl '^> Raw: \[' "$EX_D/wiki"
+    assert_out "$EX_N holds an article with a Raw link" "$EX_D/wiki/"
+    run "$SCRIPTS/icm-check.sh" "$EX_D"
+    assert_rc "$EX_N checks clean with its knowledge layer" 0
+    assert_not_out "$EX_N has no unverifiable article" "an article cannot be verified"
+    if [ "$EX_PY" -eq 1 ]; then
+        assert_out "$EX_N passes the deep evidence check" "check_evidence.py found no evidence errors"
+    fi
+done
+run grep -c 'wiki/supplier-prices.md' "$ROOT/examples/trade-business/quoting/skills/price-job/SKILL.md"
+assert_out "the trade example's pricing skill reads the cited prices" "1"
+
 # A standing approval is a yes with an end date.
 printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
 awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
@@ -3385,6 +3416,35 @@ assert_rc "a standing approval with no end date fails" 1
 assert_out "the dateless approval is named" "a standing approval has no end date"
 sed '/send a payment reminder/d' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
 rm -f "$BD/row.tmp"
+
+# The decisions queue: a question for the owner waits with a default and a date.
+cp "$BD/STATE.md" "$BD/STATE.keep"
+run grep -c 'then `Default:` what happens on silence' "$BD/STATE.md"
+assert_out "a fresh handoff states the shape of a decision" "1"
+run grep -c 'A call that can wait does not stop the work' "$BD/GOAL.md"
+assert_out "the goal contract says queue it and carry on" "1"
+dq_set() {
+    awk -v l="$1" '{ print } /^## Decisions Waiting/ { print ""; print l }' "$BD/STATE.keep" > "$BD/STATE.md"
+}
+dq_set '- Change the supplier. Default: stay with the current one. By: 2099-01-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a queued decision is reported with its date" "ok   STATE.md: a decision waits until 2099-01-01: Change the supplier"
+dq_set '- Change the supplier.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision with no default is caught" "warn STATE.md: a decision waits with no Default, so it waits forever. Say what happens on silence: Change the supplier"
+dq_set '- Change the supplier. Default: stay with the current one.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision with no date is caught" "warn STATE.md: a decision has no By date (YYYY-MM-DD), so nothing ever ends the wait: Change the supplier"
+dq_set '- Change the supplier. Default: stay with the current one. By: 2020-02-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision past its date hands the agent its default" "a decision passed its date 2020-02-01 unanswered. Its default applies now: take it, log a call line, clear the row: Change the supplier"
+dq_set '- Sign the lease. Default: none, only the owner can. By: 2020-02-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision only the owner can make is raised again, never taken" "a decision only the owner can make passed its date 2020-02-01. Raise it again: Sign the lease"
+assert_not_out "an owner only decision never has a default applied" "Its default applies now"
+mv "$BD/STATE.keep" "$BD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_not_out "an empty queue says nothing" "a decision"
 
 printf 'edited by hand\n' > "$BD/quoting/SOP.md"
 run "$SCRIPTS/icm-business.sh" "$BD"

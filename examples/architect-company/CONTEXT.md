@@ -12,6 +12,8 @@ Layer 1. Find the job, go to the folder, load only what that folder names.
 | Anything about listings or the newsletter | `marketing/CONTEXT.md` | `_config/voice.md` |
 | Find out what happened last week | `status.md`, then `report.md` and the report it names | - |
 | Check what a hire costs | `_config/rate-card.md` | - |
+| File a document that arrived | `raw/CONTEXT.md` | - |
+| Find or write what we know | `wiki/index.md` | `_config/grounding.md` |
 | Check how a report must be written | `_config/reporting.md` | - |
 | Understand the workspace | `IDENTITY.md` | - |
 
@@ -49,5 +51,6 @@ Sub agents carry these four steps too. One that cannot write files reports its l
 | `_config/rate-card.md` | what a hire costs, and who may change it | quoting, or showing a price anywhere |
 | `_config/voice.md` | how we write to a customer and to each other | writing anything a human will read |
 | `_config/reporting.md` | what a report must contain before it counts as done | closing any run |
+| `_config/grounding.md` | the evidence rule for `wiki/` | writing into `wiki/` |
 
 Rule books are edited by a human. An agent proposes a change into `_log/LOOP-LEDGER.md` as a call line and waits.
