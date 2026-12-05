@@ -22,3 +22,19 @@ One row per function. Folder is one name, or a department then a name. Lowercase
 | Folder | Purpose | Trigger | Owner | Judged on |
 |---|---|---|---|---|
 | `{{FUNCTION_FOLDER}}/` | {{FUNCTION_PURPOSE}} | {{FUNCTION_TRIGGER}} | {{FUNCTION_OWNER}} | {{FUNCTION_NUMBER}} |
+
+## Connections
+
+The systems the business already runs on. Never a password, a key or a token here: only that the connection exists and who holds it. Functions is a comma list of folders from the table above, or `all`.
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| {{SYSTEM_NAME}} | {{SYSTEM_USE}} | `{{FUNCTION_FOLDER}}` | {{CONNECTED_OR_NOT}} |
+
+## Roles
+
+Every Owner named above is a row here. A role is a seat, not a person: the name beside it can change.
+
+| Role | Who | Functions |
+|---|---|---|
+| {{FUNCTION_OWNER}} | {{PERSON_OR_AGENT}} | `{{FUNCTION_FOLDER}}` |

@@ -40,7 +40,7 @@ Zero dollars. Any paid tool, service or connector is a call to the owner first.
 
 | Who | Owns | Never touches |
 |---|---|---|
-| The building agent | branch `claude/brave-maxwell-87ptz7`, pull request 29, every file in this repo | `main`, a merge, pull requests 1, 19 and 21, any real customer, staff, price or email data |
+| The building agent | branch `claude/brave-maxwell-87ptz7`, pull request 29, every file in this repo | a red merge, a force push to `main`, pull requests 1, 19 and 21, any real customer, staff, price or email data |
 | The owner | merges, the rulings below, sign-in and connections on the real business | - |
 
 ## Standing approvals
@@ -48,7 +48,8 @@ Zero dollars. Any paid tool, service or connector is a call to the owner first.
 | Class | Signed | Cap | Sunset |
 |---|---|---|---|
 | The forge creates or edits a skill with no approval, under the five conditions in `spec/authority-model.md` | owner, 2026-12-05 | a `SKILL.md` only | 2027-03-05 |
-| Build the routing checks, then the interview; skills inside departments with shared ones at the root | owner, 2026-12-05 | this repo | line 4 met |
+| Merge a pull request the building agent opened, once every CI shell is green | owner, 2026-12-05 | this repo, squash, never a force push | 2027-03-05 |
+| Fix as you go and run to the goal with no approval stop, inside the lanes above | owner, 2026-12-05 | this repo and its branch | 2027-01-16 |
 
 ## Waiting on the owner
 

@@ -130,3 +130,8 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | business interview: BUSINESS.md rows decide the function folders, no fixed list; department skills now frontmatter checked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-business.sh |
 | 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | goal contract installed in every workspace with the five calls | ok | 0 |
 | 2026-12-05 | goal contract: GOAL.md installs everywhere, Session Start says run to done and call only on a listed call, function folders point at it | 2 | customer result | 2 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | Miss | 2 | scripts/icm-business.sh | a backticked file name inside an unquoted heredoc ran as a command, so the procedure lost its pointer to the goal contract, and the harness passed because stderr was never asserted | assert that generator output never contains "not found"; escape every backtick in an unquoted heredoc |
+| 2026-12-05 | Miss | 2 | scripts/icm-business.sh | a business that added a function after install failed the map check with no script able to fix it | the generator adds new folders to the fenced map, with a backup |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | business index checks, scorecard, expiring approvals, map growth | rework | 2 |
+| 2026-12-05 | business index held to its word: connections, roles, scorecard, approvals with end dates, map grows with the business | 2 | customer result | 2 | 0/2/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | T1 | merging needs a human yes | owner signed: auto merge once green, squash | yes |

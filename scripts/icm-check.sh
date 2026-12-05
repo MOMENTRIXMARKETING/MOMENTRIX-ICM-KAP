@@ -65,6 +65,7 @@ CLI_TAB=$(printf '\t')
 CLI_NL='
 '
 
+ICM_TAB=$(printf '\t')
 ICM_CHECK_IDS='self frontmatter budgets adapters drift sections routes links fences placeholders evidence orchestra'
 
 only_id() {
@@ -779,6 +780,29 @@ c_state() {
         else
             icm_ok "GOAL.md holds $_st_dl done line(s)"
         fi
+        # A standing approval is a human yes with an end date. No date is no
+        # approval; a passed date makes the action a call to the owner again.
+        _st_now=$(icm_today)
+        awk -F '|' '
+            function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+            /^## / { on = ($0 == "## Standing approvals"); next }
+            on == 1 && /^\|/ {
+                c = trim($2)
+                if (c == "" || c == "Class" || c ~ /^-+$/) next
+                printf "%s\t%s\n", trim($5), c
+            }' "$TARGET/GOAL.md" > "$ICM_TMPDIR/goal.appr"
+        while IFS="$ICM_TAB" read -r _st_sd _st_cl; do
+            [ -n "$_st_cl" ] || continue
+            case "$_st_sd" in
+                [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+                    if [ "$(printf '%s\n%s\n' "$_st_sd" "$_st_now" | sort | head -n 1)" = "$_st_sd" ] && [ "$_st_sd" != "$_st_now" ]; then
+                        icm_warn "GOAL.md: a standing approval ended on $_st_sd and is a call to the owner again: $_st_cl"
+                    else
+                        icm_ok "GOAL.md: standing approval runs to $_st_sd: $_st_cl"
+                    fi ;;
+                *)  icm_fail "GOAL.md: a standing approval has no end date (YYYY-MM-DD) in its Sunset column: $_st_cl" ;;
+            esac
+        done < "$ICM_TMPDIR/goal.appr"
     else
         icm_note "no GOAL.md: an agent here has no done line to run to and no list of when to call the owner"
     fi
@@ -1015,6 +1039,7 @@ c_routes() {
     fi
     routes_closed
     skills_placed
+    business_holds
 }
 
 # Where a skill lives is decided by who uses it, never by taste.
@@ -1024,6 +1049,80 @@ c_routes() {
 # "Uses" is a job card naming the SKILL.md or its folder. The root CONTEXT.md
 # is not a department, and neither is the root skills folder own card. A
 # nested workspace is graded on its own run.
+# The business index, held to its word. Every function it lists is built, every
+# connection and role points at a function it lists, every owner is a named
+# role, every function has a number on the scorecard. Nothing here knows what
+# a business does: the rows are the only list.
+business_holds() {
+    [ -f "$TARGET/BUSINESS.md" ] || return 0
+    _bh_t="$ICM_TMPDIR/bh.tsv"
+    awk -F '|' '
+        function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+        /^## / { sec = substr($0, 4); next }
+        /^\|/ {
+            a = trim($2); gsub(/`/, "", a); sub(/\/$/, "", a)
+            if (a == "" || a ~ /^-+$/ || a == "Folder" || a == "System" || a == "Role") next
+            if (sec == "Functions")   printf "F\t%s\t%s\n", a, trim($5)
+            if (sec == "Connections") printf "C\t%s\t%s\n", a, trim($4)
+            if (sec == "Roles")       printf "R\t%s\t%s\n", a, trim($4)
+        }' "$TARGET/BUSINESS.md" > "$_bh_t"
+    _bh_f="$ICM_TMPDIR/bh.funcs"
+    awk -F '\t' '$1 == "F" { print $2 }' "$_bh_t" > "$_bh_f"
+    if [ ! -s "$_bh_f" ]; then
+        icm_note "BUSINESS.md lists no functions yet"
+        return 0
+    fi
+    _bh_bad=0
+    while IFS= read -r _bh_x; do
+        [ -n "$_bh_x" ] || continue
+        if [ ! -f "$TARGET/$_bh_x/CONTEXT.md" ] || [ ! -f "$TARGET/$_bh_x/SOP.md" ]; then
+            icm_fail "BUSINESS.md lists the function $_bh_x and it is not built: it needs a job card and a SOP.md. run icm-business.sh"
+            _bh_bad=1
+        fi
+    done < "$_bh_f"
+    # Connections and Roles name functions in their last column, comma separated.
+    awk -F '\t' '$1 == "C" || $1 == "R" {
+            n = split($3, p, ",")
+            for (i = 1; i <= n; i++) {
+                x = p[i]; gsub(/^[ \t`]+|[ \t`\/]+$/, "", x)
+                if (x != "" && x != "-" && x != "all") printf "%s\t%s\t%s\n", $1, $2, x
+            }
+        }' "$_bh_t" > "$ICM_TMPDIR/bh.refs"
+    while IFS="$ICM_TAB" read -r _bh_k _bh_n _bh_x; do
+        [ -n "$_bh_x" ] || continue
+        if ! grep -q -x -F -- "$_bh_x" "$_bh_f"; then
+            if [ "$_bh_k" = C ]; then _bh_w="connection"; else _bh_w="role"; fi
+            icm_fail "BUSINESS.md: the $_bh_w $_bh_n names the function $_bh_x, which the Functions table does not list"
+            _bh_bad=1
+        fi
+    done < "$ICM_TMPDIR/bh.refs"
+    if grep -q '^R' "$_bh_t"; then
+        awk -F '\t' '$1 == "R" { print $2 }' "$_bh_t" > "$ICM_TMPDIR/bh.roles"
+        awk -F '\t' '$1 == "F" && $3 != "" && $3 != "-" { print $3 }' "$_bh_t" | sort -u > "$ICM_TMPDIR/bh.owners"
+        while IFS= read -r _bh_o; do
+            [ -n "$_bh_o" ] || continue
+            if ! grep -q -x -F -- "$_bh_o" "$ICM_TMPDIR/bh.roles"; then
+                icm_fail "BUSINESS.md: the owner $_bh_o runs a function and is not a row in Roles"
+                _bh_bad=1
+            fi
+        done < "$ICM_TMPDIR/bh.owners"
+    fi
+    if [ -f "$TARGET/SCORECARD.md" ]; then
+        while IFS= read -r _bh_x; do
+            [ -n "$_bh_x" ] || continue
+            if ! grep -q -F -- "| \`$_bh_x/\` |" "$TARGET/SCORECARD.md"; then
+                icm_fail "SCORECARD.md has no row for the function $_bh_x. run icm-business.sh, it adds the row"
+                _bh_bad=1
+            fi
+        done < "$_bh_f"
+    else
+        icm_note "no SCORECARD.md: no function here has a number on record. run icm-business.sh"
+    fi
+    if [ "$_bh_bad" -eq 0 ]; then
+        icm_ok "the business index holds: $(awk 'END { print NR + 0 }' "$_bh_f") function(s) built, connections, roles and scorecard agree with it"
+    fi
+}
+
 skills_placed() {
     _sp_tab=$(printf '\t')
     _sp_all="$ICM_TMPDIR/sp.all"

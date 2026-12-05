@@ -26,6 +26,9 @@ usage: icm-business.sh [--dry-run] [target-dir]
 Reads the Functions table in target-dir/BUSINESS.md and creates, for every
 row, the function folder with its job card (CONTEXT.md) and its procedure
 (SOP.md). A row whose folder is dept/function also gets a department card.
+SCORECARD.md gets one row per function, appended, never rewritten.
+Where IDENTITY.md exists, the new folders are added to its fenced map and
+nothing else in it moves; the old copy is kept under .icm/map-backup.
 A file that already exists is kept, never rewritten. target-dir defaults to
 the current directory.
 
@@ -153,7 +156,7 @@ $(val "$B_JUDGED")
 
 ## Escalation
 
-Call the owner only on a call the root `GOAL.md` lists. Anything else: decide, act, log it. A step this page does not cover is a miss line in the ledger, not a stop.
+Call the owner only on a call the root \`GOAL.md\` lists. Anything else: decide, act, log it. A step this page does not cover is a miss line in the ledger, not a stop.
 ICM_EOF
     put "$B_F/CONTEXT.md" <<ICM_EOF
 # $B_NAME - Job Card
@@ -206,6 +209,107 @@ while IFS= read -r B_D; do
         printf '| Not this department | `../CONTEXT.md` |\n'
     } | put "$B_D/CONTEXT.md"
 done < "$ICM_TMPDIR/biz.dnames"
+
+# The scorecard: one row per function, the number it is judged on. Created
+# once, then only ever appended to, so the numbers an agent wrote stay put.
+SC="SCORECARD.md"
+if [ ! -e "$TARGET/$SC" ]; then
+    {
+        printf '# %s - Scorecard\n\n' "$(basename "$TARGET")"
+        printf 'One row per function in `BUSINESS.md`: the number it is judged on, the target, the last reading. Update Last and As of when the number is read. Never delete a row.\n\n'
+        printf '## Numbers\n\n| Function | Judged on | Target | Last | As of |\n|---|---|---|---|---|\n'
+    } | put "$SC"
+fi
+while IFS="$TAB" read -r B_F B_PURPOSE B_TRIGGER B_OWNER B_JUDGED; do
+    [ -n "$B_F" ] || continue
+    [ -f "$TARGET/$B_F/CONTEXT.md" ] || [ "$DRY" -eq 1 ] || continue
+    if [ -f "$TARGET/$SC" ] && grep -q -F -- "| \`$B_F/\` |" "$TARGET/$SC"; then
+        continue
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        printf 'ok   would add the scorecard row for %s\n' "$B_F"
+    else
+        printf '| `%s/` | %s | not set | not read | not yet |\n' "$B_F" "$(val "$B_JUDGED")" >> "$TARGET/$SC"
+        printf 'ok   scorecard row added for %s\n' "$B_F"
+    fi
+done < "$ROWS"
+
+# The map. A folder on disk and missing from the workspace map has one right
+# answer, add it, so the script adds it: lines go into the fenced map and no
+# other byte of IDENTITY.md moves. The file is copied aside first.
+ID="$TARGET/IDENTITY.md"
+if [ -f "$ID" ] && [ "$DRY" -eq 0 ]; then
+    WANT="$ICM_TMPDIR/biz.want"
+    {
+        [ -f "$TARGET/$SC" ] && printf 'T\t%s\n' "$SC"
+        while IFS="$TAB" read -r B_F B_REST; do
+            [ -f "$TARGET/$B_F/CONTEXT.md" ] || continue
+            case "$B_F" in
+                */*) printf 'T\t%s/\n' "${B_F%%/*}"; printf 'N\t%s/\t%s/\n' "${B_F%%/*}" "${B_F#*/}" ;;
+                *)   printf 'T\t%s/\n' "$B_F" ;;
+            esac
+        done < "$ROWS"
+    } | awk '!seen[$0]++' > "$WANT"
+    awk -F '\t' -v want="$WANT" '
+        BEGIN {
+            while ((getline l < want) > 0) { n++; split(l, p, "\t"); kind[n] = p[1]; a[n] = p[2]; b[n] = p[3] }
+            FS = "\n"
+        }
+        { line[NR] = $0 }
+        END {
+            for (i = 1; i <= NR; i++) {
+                if (line[i] ~ /^```/) { if (open == 0) { open = i } else if (close_ == 0) { close_ = i } }
+            }
+            if (open == 0 || close_ == 0) { for (i = 1; i <= NR; i++) print line[i]; exit }
+            last = 0
+            for (i = open + 1; i < close_; i++) {
+                x = line[i]
+                if (x ~ /^(├|└)── /) {
+                    last = i
+                    nm = x; sub(/^(├|└)── /, "", nm); sub(/ +#.*$/, "", nm); sub(/ +$/, "", nm)
+                    top[nm] = i; if (nm !~ /\/$/) top[nm "/"] = i
+                } else if (x ~ /── /) {
+                    nm = x; sub(/^.*── /, "", nm); sub(/ +#.*$/, "", nm); sub(/ +$/, "", nm)
+                    sub_[cur_top() SUBSEP nm] = 1
+                }
+                owner[i] = last
+            }
+            for (k = 1; k <= n; k++) {
+                if (kind[k] == "T" && !(a[k] in top)) { addtop[++nt] = a[k]; top[a[k]] = -nt }
+            }
+            for (k = 1; k <= n; k++) {
+                if (kind[k] != "N") continue
+                t = top[a[k]]; have = 0
+                if (t > 0) {
+                    for (i = t + 1; i < close_ && line[i] !~ /^(├|└)── /; i++) {
+                        nm = line[i]; sub(/^.*── /, "", nm); sub(/ +#.*$/, "", nm); sub(/ +$/, "", nm)
+                        if (nm == b[k]) have = 1
+                    }
+                }
+                if (!have) { nn++; nsub_top[nn] = a[k]; nsub[nn] = b[k] }
+            }
+            for (i = 1; i <= NR; i++) {
+                if (i == last && nt > 0) {
+                    for (k = 1; k <= nt; k++) {
+                        print "├── " addtop[k]
+                        for (j = 1; j <= nn; j++) if (nsub_top[j] == addtop[k]) print "│   ├── " nsub[j]
+                    }
+                }
+                print line[i]
+                for (j = 1; j <= nn; j++) {
+                    if (top[nsub_top[j]] == i) print (line[i] ~ /^└/ ? "    " : "│   ") "├── " nsub[j]
+                }
+            }
+        }
+        function cur_top() { return last }
+    ' "$ID" > "$ICM_TMPDIR/biz.identity"
+    if ! cmp -s "$ID" "$ICM_TMPDIR/biz.identity"; then
+        mkdir -p "$TARGET/.icm/map-backup"
+        cp "$ID" "$TARGET/.icm/map-backup/IDENTITY.md.$(date '+%Y%m%dT%H%M%S')"
+        cat "$ICM_TMPDIR/biz.identity" > "$ID"
+        printf 'ok   IDENTITY.md map: the new folders were added, the old copy is under .icm/map-backup\n'
+    fi
+fi
 
 printf '\n'
 if [ "$BAD" -eq 1 ]; then

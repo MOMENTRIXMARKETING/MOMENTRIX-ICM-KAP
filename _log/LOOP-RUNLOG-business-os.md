@@ -17,3 +17,7 @@ Append only. One line per event.
 - 2026-12-05 floor 4 met. Next move: install the goal contract and the five calls in every workspace, so an agent runs to done with no approval stop. Owner: building agent. Trigger: owner order this session. Clock: today.
 - 2026-12-05 owner order: fix as you go, run to the goal with no approval stop, build that into the toolkit. Done: GOAL.md with the five calls installs in every workspace. PASS 684, FAIL 3 (root only cases). icm-check FAIL 0.
 - 2026-12-05 next move: connections, roles and scorecard files for the business layer; floor 5 needs the owner to name the real business. Owner: building agent. Clock: 2026-12-19.
+- 2026-12-05 business index run 1: FAIL 4. A grown business failed the map check. Hole hunt also caught a heredoc running a file name as a command. Both fixed, both logged as misses.
+- 2026-12-05 business index run 2: PASS 704, FAIL 3 (root only cases). icm-check FAIL 0.
+- 2026-12-05 owner signed a standing approval: merge once green. Recorded in GOAL.md with a sunset.
+- 2026-12-05 next move: a worked business example that walks one money loop on invented data. Owner: building agent. Clock: 2026-12-12.

@@ -3290,6 +3290,76 @@ assert_rc "builder: a procedure sends the agent to the goal's calls, not to appr
 run grep -F "quotes won" "$BD/quoting/SOP.md"
 assert_rc "builder: the procedure carries the number the function is judged on" 0
 
+# The business index is held to its word.
+assert_file "builder: the scorecard is written" "$BD/SCORECARD.md"
+run grep -c '^| `' "$BD/SCORECARD.md"
+assert_out "builder: one scorecard row per function" "4"
+cat >> "$BD/BUSINESS.md" <<'BIZ_EOF'
+
+## Connections
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| EXAMPLE accounts package | invoices and payments | `invoicing` | connected |
+| EXAMPLE calendar | crew bookings | `scheduling`, `leads` | connected |
+
+## Roles
+
+| Role | Who | Functions |
+|---|---|---|
+| office | EXAMPLE agent | `leads`, `invoicing` |
+| estimator | EXAMPLE person | `quoting` |
+| supervisor | EXAMPLE person | `scheduling` |
+BIZ_EOF
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_rc "builder: connections and roles that agree with the functions pass" 0
+assert_out "builder: the index is reported as holding" "the business index holds: 4 function(s) built"
+cp "$BD/BUSINESS.md" "$BD/BUSINESS.keep"
+printf '| EXAMPLE till | card payments | `counter-sales` | connected |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /EXAMPLE calendar/ { while ((getline l < f) > 0) print l }' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_rc "a connection to a function nobody listed fails" 1
+assert_out "the stray connection is named" "the connection EXAMPLE till names the function counter-sales"
+sed '/^| estimator | EXAMPLE person/d' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_out "an owner with no role row fails" "the owner estimator runs a function and is not a row in Roles"
+cp "$BD/BUSINESS.keep" "$BD/BUSINESS.md"
+printf '| `warranty/` | Fix what comes back | a customer reports a defect | supervisor | days to close |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /^\| `invoicing\/` / { while ((getline l < f) > 0) print l }' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_out "a listed function that is not built fails" "lists the function warranty and it is not built"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_out "a second run builds the new function" "ok   created  warranty/SOP.md"
+assert_out "a second run appends the scorecard row" "ok   scorecard row added for warranty"
+assert_out "a second run adds the new folder to the map" "IDENTITY.md map: the new folders were added"
+assert_not_out "a procedure's text is never run as a command" "not found"
+run grep -c 'GOAL.md' "$BD/warranty/SOP.md"
+assert_out "the procedure names the goal contract" "1"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_not_out "a third run leaves the map alone" "IDENTITY.md map"
+run grep -c '^| `' "$BD/SCORECARD.md"
+assert_out "the scorecard grew by one row, nothing rewritten" "5"
+rm -f "$BD/row.tmp" "$BD/BUSINESS.keep"
+run "$SCRIPTS/icm-plan.sh" --quiet "$BD"
+run "$SCRIPTS/icm-apply.sh" "$BD"
+run "$SCRIPTS/icm-check.sh" "$BD"
+assert_out "builder: the grown business still checks clean" "FAIL 0"
+
+# A standing approval is a yes with an end date.
+printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a live standing approval is reported" "standing approval runs to 2099-01-01: send a payment reminder"
+sed 's/| 2099-01-01 |$/| 2020-02-01 |/' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "an ended standing approval is a call again" "a standing approval ended on 2020-02-01 and is a call to the owner again"
+sed 's/| 2020-02-01 |$/| when it feels right |/' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_rc "a standing approval with no end date fails" 1
+assert_out "the dateless approval is named" "a standing approval has no end date"
+sed '/send a payment reminder/d' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+rm -f "$BD/row.tmp"
+
 printf 'edited by hand\n' > "$BD/quoting/SOP.md"
 run "$SCRIPTS/icm-business.sh" "$BD"
 assert_out "a second run keeps what is there" "note kept     quoting/SOP.md"
