@@ -21,7 +21,7 @@ All three are in `tests/mirror-extra.sh` and test that a copy into a read-only f
 
 | Gate | Result |
 |---|---|
-| `sh tests/run-tests.sh` | PASS 635, FAIL 3, the same three root-only cases |
+| `sh tests/run-tests.sh` | PASS 646, FAIL 3, the same three root-only cases |
 | `scripts/icm-check.sh .` | 0 FAIL |
 | Each of the three examples | 0 FAIL |
 | Personal path grep | 0 hits |

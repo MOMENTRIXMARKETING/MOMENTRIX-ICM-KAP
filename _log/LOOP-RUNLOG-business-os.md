@@ -9,3 +9,6 @@ Append only. One line per event.
 - 2026-12-05 floor 2 met: closed graph assertions pass.
 - 2026-12-05 standing approval logged: forge auto patch on skills, owner yes, sunset 2027-03-05.
 - 2026-12-05 tier check on next move (floor 3, skill placement checks): tier 2, reversible, in lane. Start.
+- 2026-12-05 floor 3 test run 1: FAIL. The root skills folder's own job card counted as a department; GOAL.md invoked a script by a bare relative path. Both fixed.
+- 2026-12-05 floor 3 test run 2: PASS 646, FAIL 3 (root only cases). icm-check FAIL 0. Hole hunt: frontmatter of a department skill is not yet checked, only root skills are. Logged as the next gap.
+- 2026-12-05 floor 3 met. Next move: floor 4, the interview that generates function folders. Owner: building agent. Trigger: this close. Clock: 2026-12-19.

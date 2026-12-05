@@ -14,6 +14,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 - The state check, run with `--drift`: warns when `STATE.md` is older than the newest ledger line, and when any file's `review_by` frontmatter date has passed.
 - The closed routing graph, run with `--routes`: a routed folder with no job card fails, a job card nothing routes to fails, a top-level folder nothing routes to warns (or fails when `routes.unrouted_folder` is `fail`).
 - Job cards for the toolkit's own routed folders: `scripts/`, `skills/`, `spec/`, `docs/`, `launchd/`.
+- Skill placement, run with `--routes`: a department's own skills live in `<dept>/skills/`, shared ones at the root. The check fails a department skill no job card there lists, a department using another department's skill, a root skill only one department uses, and one name in two places.
+- `GOAL.md`, the locked contract every task inherits.
 - The auto patch: the forge may create or edit a skill with no approval under five conditions in `spec/authority-model.md`. The check fences every `AP-` patched line and requires a saved prior version; the index gives `revert` when a miss follows an auto patch. `forge.auto_patch.enabled` turns it off.
 - `ROADMAP.md`, this file, and `docs/audit/baseline.md`.
 - `STATE.md` and `AGENTS.md` in all three worked examples.

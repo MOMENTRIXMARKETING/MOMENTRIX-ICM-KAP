@@ -985,6 +985,73 @@ c_routes() {
         icm_ok "every routing target in every CONTEXT.md exists on disk"
     fi
     routes_closed
+    skills_placed
+}
+
+# Where a skill lives is decided by who uses it, never by taste.
+#   a skill under <dept>/skills/ is named on a job card inside <dept>, and on
+#   no job card outside it; a root skill a single department uses belongs in
+#   that department; one name is one skill, wherever it sits.
+# "Uses" is a job card naming the SKILL.md or its folder. The root CONTEXT.md
+# is not a department, and neither is the root skills folder own card. A
+# nested workspace is graded on its own run.
+skills_placed() {
+    _sp_tab=$(printf '\t')
+    _sp_all="$ICM_TMPDIR/sp.all"
+    icm_walk_md "$TARGET" | awk '
+        /(^|\/)skills\/[^\/]+\/SKILL\.md$/ { print }' > "$_sp_all"
+    [ -s "$_sp_all" ] || return 0
+    _sp_bad=0
+    _sp_dept=0
+    _sp_names="$ICM_TMPDIR/sp.names"
+    : > "$_sp_names"
+    while IFS= read -r _sp_s; do
+        [ -n "$_sp_s" ] || continue
+        _sp_dir=$(dirname -- "$_sp_s")
+        under_nested_root "$_sp_dir" && continue
+        _sp_name=$(basename -- "$_sp_dir")
+        printf '%s\t%s\n' "$_sp_name" "$_sp_dir" >> "$_sp_names"
+        case "$_sp_s" in
+            skills/*) _sp_owner="" ;;
+            *)        _sp_owner=${_sp_s%/skills/*} ;;
+        esac
+        _sp_users="$ICM_TMPDIR/sp.users"
+        awk -F "$_sp_tab" -v f="$_sp_s" -v d="$_sp_dir" '
+            $1 != "CONTEXT.md" && index($1, "skills/") != 1 && ($2 == f || $2 == d) { print $1 }' "$_ro_reach" | sort -u > "$_sp_users"
+        if [ -z "$_sp_owner" ]; then
+            _sp_depts=$(awk '{ p = index($0, "/"); if (p > 0) print substr($0, 1, p - 1) }' "$_sp_users" | sort -u)
+            _sp_n=$(printf '%s\n' "$_sp_depts" | awk 'NF { n++ } END { print n + 0 }')
+            if [ "$_sp_n" -eq 1 ]; then
+                icm_fail "$_sp_dir is a root skill only $_sp_depts/ uses: a skill one department uses lives in it. Move it to $_sp_depts/skills/$_sp_name"
+                _sp_bad=1
+            fi
+            continue
+        fi
+        _sp_dept=$((_sp_dept + 1))
+        _sp_in=$(awk -v o="$_sp_owner/" 'index($0, o) == 1 { n++ } END { print n + 0 }' "$_sp_users")
+        _sp_out=$(awk -v o="$_sp_owner/" 'index($0, o) != 1 { print; exit }' "$_sp_users")
+        if [ "$_sp_in" -eq 0 ]; then
+            icm_fail "$_sp_dir is on disk and no job card in $_sp_owner/ names it: an agent working there will never load it. List it on the card or remove it"
+            _sp_bad=1
+        fi
+        if [ -n "$_sp_out" ]; then
+            icm_fail "$_sp_out uses $_sp_dir, a skill that belongs to $_sp_owner/: a skill two departments use lives at the root. Move it to skills/$_sp_name"
+            _sp_bad=1
+        fi
+    done < "$_sp_all"
+    _sp_dup=$(cut -f 1 "$_sp_names" | sort | uniq -d)
+    if [ -n "$_sp_dup" ]; then
+        printf '%s\n' "$_sp_dup" > "$ICM_TMPDIR/sp.dup"
+        while IFS= read -r _sp_d; do
+            [ -n "$_sp_d" ] || continue
+            _sp_where=$(awk -F "$_sp_tab" -v n="$_sp_d" '$1 == n { printf "%s%s", sep, $2; sep = ", " }' "$_sp_names")
+            icm_fail "the skill name $_sp_d exists in more than one place ($_sp_where): one name is one skill. Keep one copy"
+            _sp_bad=1
+        done < "$ICM_TMPDIR/sp.dup"
+    fi
+    if [ "$_sp_bad" -eq 0 ] && [ "$_sp_dept" -gt 0 ]; then
+        icm_ok "skill placement holds: $_sp_dept department skill(s) each listed by their own department, no root skill serving one department, no duplicate name"
+    fi
 }
 
 # The routing graph is closed in both directions, or an agent goes blind.
@@ -1006,6 +1073,7 @@ routes_closed() {
         [ -f "$TARGET/$_rc_d/CONTEXT.md" ] && continue
         [ -f "$TARGET/$_rc_d/IDENTITY.md" ] && continue
         [ -f "$TARGET/$_rc_d/index.md" ] && continue
+        [ -f "$TARGET/$_rc_d/SKILL.md" ] && continue
         _rc_src=$(awk -F "$_rc_tab" -v d="$_rc_d" '$2 == d { print $1; exit }' "$_ro_reach")
         icm_fail "$_rc_src sends an agent into $_rc_d/, a folder with no job card. Write $_rc_d/CONTEXT.md"
         _rc_bad=1
@@ -1031,7 +1099,7 @@ routes_closed() {
     while IFS= read -r _rc_t; do
         [ -n "$_rc_t" ] || continue
         [ -d "$TARGET/$_rc_t" ] || continue
-        case "$_rc_t" in _*|.*) continue ;; esac
+        case "$_rc_t" in _*|.*|skills) continue ;; esac
         if awk -F "$_rc_tab" -v d="$_rc_t" '
                 $2 == d || index($2, d "/") == 1 { hit = 1 }
                 END { exit hit ? 0 : 1 }' "$_ro_reach"; then

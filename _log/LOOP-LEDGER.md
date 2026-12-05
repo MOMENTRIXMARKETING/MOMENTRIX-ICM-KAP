@@ -123,3 +123,6 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Use | icm-forge | skills/icm-forge/SKILL.md | auto patch grant: fence, undo copy, revert verdict | ok | 0 |
 | 2026-12-05 | auto patch: the forge may create or edit a skill with no approval, fenced and undoable by check, reverted by the index on a later miss | 3 | customer result | 2 | 0/1/0/0 | 0 | T3 (owner approved less human approval on skills) | spec/authority-model.md |
 | 2026-12-05 | T3 | a change to who may edit without approval | owner said yes to self updating skills |  |
+| 2026-12-05 | Miss | 2 | GOAL.md | a new root document invoked a script by a bare relative path and was pushed before the full harness ran, so CI went red on a docs commit | run the full harness before every push, a docs only change included |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | skill placement check and the goal contract | rework | 1 |
+| 2026-12-05 | skill placement: department skills in the department, shared at the root, four placement failures caught by the routes check; GOAL.md locked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-check.sh |

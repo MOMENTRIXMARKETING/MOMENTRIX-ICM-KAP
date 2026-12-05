@@ -2,11 +2,11 @@
 
 Compiled by icm-loop.sh on 2026-12-05 from `_log/LOOP-LEDGER.md`. Overwritten every run. Do not edit: the ledger is the record, this is the count.
 
-Ledger: first line 2026-09-04, 92 days old, 81 dated lines (20 task or call, 8 use, 28 miss).
+Ledger: first line 2026-09-04, 92 days old, 84 dated lines (21 task or call, 9 use, 29 miss).
 
 ## Starvation
 
-Firing. 7 task or use lines and 6 miss lines in the last 7 days.
+Firing. 9 task or use lines and 7 miss lines in the last 7 days.
 
 ## Index
 
@@ -54,7 +54,7 @@ Firing. 7 task or use lines and 6 miss lines in the last 7 days.
 | skills | job card | `skills/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | icm-context | skill | `skills/icm-context/SKILL.md` | 1 | 1 | 2026-12-05 | 0 | 0 | 0 | - | ok |
 | icm-forge | skill | `skills/icm-forge/SKILL.md` | 1 | 1 | 2026-12-05 | 0 | 0 | 0 | 2026-12-05 | ok |
-| icm-log | skill | `skills/icm-log/SKILL.md` | 2 | 4 | 2026-12-05 | 0 | 0 | 0 | 2026-11-25 | ok |
+| icm-log | skill | `skills/icm-log/SKILL.md` | 3 | 5 | 2026-12-05 | 0 | 0 | 0 | 2026-11-25 | ok |
 | icm-loop | skill | `skills/icm-loop/SKILL.md` | 0 | 0 | 2026-09-10 | 0 | 0 | 0 | - | archive |
 | icm-orchestra | skill | `skills/icm-orchestra/SKILL.md` | 0 | 1 | 2026-10-26 | 0 | 0 | 0 | - | ok |
 | icm-retrofit | skill | `skills/icm-retrofit/SKILL.md` | 0 | 0 | - | 1 | 1 | 0 | - | archive |
@@ -76,6 +76,7 @@ Firing. 7 task or use lines and 6 miss lines in the last 7 days.
 | scripts/icm-check.sh | other | `scripts/icm-check.sh` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | launchd/README.md | other | `launchd/README.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | .github/workflows/ci.yml | other | `.github/workflows/ci.yml` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
+| GOAL.md | other | `GOAL.md` | 0 | 0 | - | 1 | 2 | 0 | - | ok |
 
 ## Verdicts
 

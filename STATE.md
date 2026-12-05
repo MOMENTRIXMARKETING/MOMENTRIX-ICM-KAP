@@ -8,9 +8,8 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## Next Action
 
-- Build the setup interview that generates function folders for any business. The owner set the shape: no fixed folder list, flat, department skills inside the department. See the business layer row of `ROADMAP.md`.
-
-- The owner is ruling on the list of human approval points, stay or go. Skills are already go: the auto patch is built.
+- Floor line 4 of `GOAL.md`: the setup interview that generates function folders for any business, proven on a bakery fixture and a builder fixture. Due 2026-12-19.
+- Known gap: the frontmatter check reads root skills only. Extend it to skills inside departments.
 
 ## Blockers
 

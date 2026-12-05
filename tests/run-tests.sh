@@ -3112,6 +3112,64 @@ rm -rf "$RG/loose folder"
 run "$SCRIPTS/icm-check.sh" --routes "$RG"
 assert_rc "with the loose folder gone the graph is closed again" 0
 
+# Skill placement. Who uses a skill decides where it lives.
+SP=$(fixture "skill placement")
+run "$SCRIPTS/icm-plan.sh" --quiet "$SP"
+run "$SCRIPTS/icm-apply.sh" "$SP"
+sp_card() {
+    # sp_card <dept> <extra routing row or empty>
+    mkdir -p "$SP/$1"
+    {
+        printf '# %s\n\n## Purpose\n\nDo it.\n\n## Inputs\n\n- none\n\n## Process\n\n1. Work.\n\n## Outputs\n\n- a result\n\n## Routing\n\n| When | Go to |\n|---|---|\n| Not this | `../CONTEXT.md` |\n' "$1"
+        [ -z "$2" ] || printf '%s\n' "$2"
+    } > "$SP/$1/CONTEXT.md"
+    SP_ROW=$(printf '| Work in %s | `%s/CONTEXT.md` | - | NEXT |' "$1" "$1")
+    grep -q -F "$SP_ROW" "$SP/CONTEXT.md" || {
+        awk -v row="$SP_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$SP/CONTEXT.md" > "$SP/CONTEXT.tmp" && mv "$SP/CONTEXT.tmp" "$SP/CONTEXT.md"
+    }
+}
+sp_skill() {
+    mkdir -p "$SP/$1"
+    printf -- '---\nname: %s\ndescription: "This skill should be used when the user asks to do the thing."\n---\n\nDo the thing.\n' "$(basename "$1")" > "$SP/$1/SKILL.md"
+}
+sp_card invoicing '| Send one | `skills/send-invoice/SKILL.md` |'
+sp_card marketing ''
+sp_skill invoicing/skills/send-invoice
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department skill listed on its own job card passes" 0
+assert_out "skill placement is reported" "skill placement holds: 1 department skill(s)"
+
+sp_skill invoicing/skills/chase-debt
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department skill no job card lists fails" 1
+assert_out "the unlisted skill is named" "invoicing/skills/chase-debt is on disk and no job card in invoicing/ names it"
+rm -rf "$SP/invoicing/skills/chase-debt"
+
+sp_card marketing '| Bill a sponsor | `../invoicing/skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department using another department's skill fails" 1
+assert_out "the borrowed skill is sent to the root" "marketing/CONTEXT.md uses invoicing/skills/send-invoice, a skill that belongs to invoicing/"
+
+rm -rf "$SP/invoicing/skills"
+sp_skill skills/send-invoice
+sp_card invoicing '| Send one | `../skills/send-invoice/SKILL.md` |'
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a root skill two departments use passes" 0
+
+sp_card marketing ''
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a root skill only one department uses fails" 1
+assert_out "the single user root skill is sent into the department" "skills/send-invoice is a root skill only invoicing/ uses"
+
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |'
+sp_skill marketing/skills/send-invoice
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |
+| Local copy | `skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "one skill name in two places fails" 1
+assert_out "the duplicate name is listed with both places" "the skill name send-invoice exists in more than one place"
+
 # The auto patch. The forge may change a skill with no approval, and only a
 # skill. Every AP- patched line is fenced and undoable, a workspace can turn
 # the grant off, and a miss after an auto patch gives the verdict revert.

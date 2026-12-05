@@ -10,9 +10,9 @@ Definition of done, locked 2026-12-05. Each line names the command that proves i
 
 | # | Line | Kind | Proof |
 |---|---|---|---|
-| 1 | Any agent on any harness enters cold, finds where the work stands, and leaves a checked handoff | FLOOR, met | `sh scripts/icm-check.sh .` prints FAIL 0; the one front door assertions in `tests/run-tests.sh` pass |
+| 1 | Any agent on any harness enters cold, finds where the work stands, and leaves a checked handoff | FLOOR, met | `sh "$ICM_HOME/scripts/icm-check.sh" .` prints FAIL 0; the one front door assertions in `tests/run-tests.sh` pass |
 | 2 | No folder is invisible: routed folders hold a job card, job cards are routed | FLOOR, met | the closed graph assertions in `tests/run-tests.sh` pass |
-| 3 | A skill used by one department lives in that department, one used by two or more lives at the root, and the check fails a missing, unlisted, misplaced or duplicated skill | FLOOR | skill placement assertions in `tests/run-tests.sh` pass |
+| 3 | A skill used by one department lives in that department, one used by two or more lives at the root, and the check fails a missing, unlisted, misplaced or duplicated skill | FLOOR, met | skill placement assertions in `tests/run-tests.sh` pass |
 | 4 | The setup interview generates the function folders for a business with no fixed list: two unlike businesses get unlike folders and both check clean | FLOOR | a bakery fixture and a builder fixture in `tests/run-tests.sh`, each `icm-check.sh` FAIL 0 |
 | 5 | One money loop runs on one real business for seven days with the owner touched at most twice a day | FLOOR | that workspace's ledger: seven dated days of task lines, call lines at most two a day |
 | 6 | A new business goes from interview to first running routine inside one day | STRETCH | timestamps on the first and last ledger line of the setup |
