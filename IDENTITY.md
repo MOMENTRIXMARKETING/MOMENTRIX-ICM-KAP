@@ -33,7 +33,7 @@ momentrix-icm-kap-toolkit/
 ├── spec/                    # rule books and Orchestra contracts
 ├── interview-templates/     # .tmpl a human fills in; no script reads it
 ├── docs/                    # methodology, Orchestra, retrofit, audit, paper
-├── examples/                # raw/wiki pair and three worked workspaces
+├── examples/                # raw/wiki pair and four worked workspaces
 ├── _log/                    # this repo's own ledger, proposals, index
 ├── tests/                   # the POSIX harness, plus the python one
 └── launchd/                 # Mac launchd job wrappers; bash, not POSIX sh

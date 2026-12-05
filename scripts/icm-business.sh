@@ -60,7 +60,7 @@ TARGET=$(icm_abspath "$TARGET")
 SHEET="$TARGET/BUSINESS.md"
 [ -f "$SHEET" ] || { printf 'FAIL no BUSINESS.md in %s. Fill in the business answer sheet and save it there\n' "$TARGET" >&2; exit 2; }
 
-icm_tmp_init
+icm_init "$TARGET"
 trap 'icm_cleanup' EXIT
 ROWS="$ICM_TMPDIR/biz.rows"
 TAB=$(printf '\t')
@@ -241,7 +241,12 @@ ID="$TARGET/IDENTITY.md"
 if [ -f "$ID" ] && [ "$DRY" -eq 0 ]; then
     WANT="$ICM_TMPDIR/biz.want"
     {
-        [ -f "$TARGET/$SC" ] && printf 'T\t%s\n' "$SC"
+        # Every top level entry on disk belongs on the map, a shared skills
+        # folder added by hand included.
+        icm_top_entries "$TARGET" | while IFS= read -r B_E; do
+            [ -n "$B_E" ] || continue
+            if [ -d "$TARGET/$B_E" ]; then printf 'T\t%s/\n' "$B_E"; else printf 'T\t%s\n' "$B_E"; fi
+        done
         while IFS="$TAB" read -r B_F B_REST; do
             [ -f "$TARGET/$B_F/CONTEXT.md" ] || continue
             case "$B_F" in

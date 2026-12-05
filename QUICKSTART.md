@@ -535,7 +535,7 @@ baking and gets no quoting folder. Run it again after adding a row: what exists 
 - [`docs/methodology.md`](docs/methodology.md) - why the layers are shaped this way
 - [`docs/architect.md`](docs/architect.md) - folders as agents, the Pattern 24 shape
 - [`docs/orchestra.md`](docs/orchestra.md) - cold starts, typed graphs, layouts, scope, and attestations
-- [`examples/`](examples) - the evidence pair and three complete worked workspaces
+- [`examples/`](examples) - the evidence pair and four complete worked workspaces
 - [`spec/ORCHESTRA.md`](spec/ORCHESTRA.md) - the structural, graph, capability, and scope contract
 - [`spec/CLI-CONTRACT.md`](spec/CLI-CONTRACT.md) - every command, flag, exit code and artifact
   path. It wins over every other file, including this one.

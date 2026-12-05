@@ -4,12 +4,12 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull request 29 on branch `claude/brave-maxwell-87ptz7`: the front door, the closed routing graph, skill placement, the auto patch and the business interview. Draft, waiting on review.
+- Pull request 29 merged 2026-12-05. The worked trade business example is on branch `claude/trade-example-17965041089909`, waiting on a pull request and CI.
 
 ## Next Action
 
-- Floor line 5 of `GOAL.md`: one money loop on one real business for seven days. It needs a human to name the business and sign in its accounts. By 2027-01-16.
-- Until then: the connections, roles, approvals and scorecard files in the Business layer row of `ROADMAP.md`.
+- `ROADMAP.md` in order: one ledger with typed lines, then the secrets scan.
+- Floor line 5 of `GOAL.md` needs a human to name the real business and sign in its accounts. By 2027-01-16.
 
 ## Blockers
 

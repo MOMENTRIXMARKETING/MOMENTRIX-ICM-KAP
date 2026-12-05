@@ -1,6 +1,6 @@
 # examples
 
-Four worked instances. Each one is a real workspace on disk, not a description of one, and each passes `scripts/icm-check.sh` clean.
+Five worked instances. Each one is a real workspace on disk, not a description of one, and each passes `scripts/icm-check.sh` clean.
 
 Read an example when a spec sentence is clear but the shape it produces is not.
 
@@ -10,6 +10,7 @@ Read an example when a spec sentence is clear but the shape it produces is not.
 | [`architect-company/`](architect-company) | `quick`, extended into Pattern 24 | a three department company where the folders are the workers |
 | [`content-pipeline/`](content-pipeline) | `full` | a staged pipeline that hands off through files |
 | [`orchestra-pipeline/`](orchestra-pipeline) | `wiki`, extended with Orchestra | reserved intake, typed workflow edges, strict preflight, and an evidence-based final report |
+| [`trade-business/`](trade-business) | `quick`, built by `icm-business.sh` | a business generated from its own answer sheet: four functions, one job walked from enquiry to paid, an agent that runs to the goal and calls the owner only on a listed call |
 
 Archetype names are the ones `icm-plan.sh --archetype` takes. `spec/CLI-CONTRACT.md` owns them.
 
@@ -18,6 +19,15 @@ Archetype names are the ones `icm-plan.sh --archetype` takes. `spec/CLI-CONTRACT
 The smallest thing this methodology asserts: every load bearing fact in a compiled article exists word for word in an immutable source the article links to.
 
 [`raw/2026-08-30-icm-defaults-budgets.md`](raw/2026-08-30-icm-defaults-budgets.md) is layer 4a, captured once and never edited. [`wiki/icm-defaults-budgets.md`](wiki/icm-defaults-budgets.md) is layer 4b, compiled from it, carrying a Raw line that points back. `scripts/check_evidence.py` verifies the link when python3 is present.
+
+## trade-business: a business built from its answers
+
+EXAMPLE data throughout: every name, number and system is invented. Start at [`trade-business/BUSINESS.md`](trade-business/BUSINESS.md), the answer sheet. `icm-business.sh` built the four function folders from its rows; nothing in the toolkit knew this business quotes.
+
+- **The rows are the folders.** `leads/`, `quoting/`, `scheduling/` and `invoicing/` exist because the sheet lists them. Each holds a job card and a `SOP.md`.
+- **Skills live where they are used.** `quoting/skills/price-job/` serves quoting alone. `skills/send-message/` serves two functions, so it sits at the root.
+- **The agent does not stop to ask.** [`trade-business/GOAL.md`](trade-business/GOAL.md) holds the done lines, three standing approvals with caps and end dates, and the only calls to the owner.
+- **One job, enquiry to paid.** [`trade-business/_log/LOOP-LEDGER.md`](trade-business/_log/LOOP-LEDGER.md) walks it in dated lines, with one miss and one call. [`trade-business/SCORECARD.md`](trade-business/SCORECARD.md) holds the numbers.
 
 ## architect-company: Pattern 24 worked
 

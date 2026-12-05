@@ -1,0 +1,4 @@
+# <!-- icm:begin -->
+# Momentrix ICM KAP Toolkit - plan, backups and collision proposals stay out of git
+.icm/
+# <!-- icm:end -->
