@@ -151,3 +151,4 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Use | scripts | scripts/CONTEXT.md | decisions queue | ok | 0 |
 | 2026-12-05 | decisions queue: a decision waiting in STATE.md carries a default and a date, the drift check holds it, the goal contract says queue it and carry on | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-check.sh |
 | 2026-12-05 | Miss | 2 | tests/run-tests.sh | the concurrent apply test failed once on the dash runner and passed on the same commit in the sibling run; 130 local runs did not reproduce it, and the test printed nothing about the two applies or the rollbacks, so the cause is not known | the test prints both apply logs, every rollback log and the run folders when it fails |
+| 2026-12-05 | handoff: STATE.md says what merged and that nothing is in flight | 2 | ship date | 1 | 0/0/0/0 | 0 | none | STATE.md |

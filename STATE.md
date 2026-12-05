@@ -4,7 +4,7 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 29 to 33 merged 2026-12-05. Pull request 34 holds the last two unasserted behaviours. Pull request 35 holds example depth. The decisions queue is on a `claude/decisions-queue` branch.
+- Pull requests 29 to 34 and 36 merged 2026-12-05. 36 carried example depth and the decisions queue; 35 was closed as landed through it. Nothing is in flight.
 
 ## Next Action
 
