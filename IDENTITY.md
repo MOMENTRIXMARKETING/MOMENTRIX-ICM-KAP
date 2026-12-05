@@ -10,6 +10,7 @@ Layer 0. Read this before anything else, every session.
 momentrix-icm-kap-toolkit/
 ├── IDENTITY.md              # layer 0, you are here
 ├── CONTEXT.md               # layer 1: where do I go
+├── GOAL.md                  # the contract: done, purpose, lanes
 ├── STATE.md                 # the handoff: where the work stands
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
 ├── AGENTS.md                # adapter, a pointer for every other agent

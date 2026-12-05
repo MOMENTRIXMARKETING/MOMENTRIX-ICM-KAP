@@ -17,7 +17,7 @@
 | Explaining the method to a human | `docs/` | `docs/methodology.md` |
 | Proving the repo tells the truth | `tests/run-tests.sh` | `BUILD-CONTRACT.md` |
 | Logging a miss or a use, closing a task | `_log/LOOP-LEDGER.md` | `skills/icm-log/SKILL.md` |
-| Picking up or handing off work | `STATE.md` | - |
+| Picking up or handing off work | `STATE.md` | `GOAL.md` |
 | Seeing what is built and what is left | `ROADMAP.md` | `CHANGELOG.md` |
 | Running the forge, placing a learned thing | `_log/FORGE-PROPOSALS.md` | `spec/placement.md` |
 | Understanding the workspace | `IDENTITY.md` | - |
