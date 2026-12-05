@@ -1,0 +1,43 @@
+# EXAMPLE Online Store Pack - Business
+
+EXAMPLE. A starting sheet for this kind of business. Every name and system is invented. Change any row, add a row, delete a row: the rows decide the folders, nothing else does.
+
+What this business does, function by function. This file is the index: the root `CONTEXT.md` routes here, and every row routes to a folder.
+
+## The Five Questions
+
+1. How does money come in? Orders placed and paid on the store.
+2. How is the thing you sell made or done? Stock is picked, packed and handed to the carrier.
+3. How do you get paid, and what happens when you are not? Paid at checkout. A failed payment holds the order; a refund follows a return.
+4. Who do you pay, and when? Suppliers on delivery, the carrier monthly.
+5. What must you comply with? Prices and delivery times shown before payment; returns honoured as published.
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `listings/` | Keep every product listed with a true price and stock count | stock or a price changes | merchandiser | orders cancelled for no stock |
+| `orders/` | Pick, pack and ship every paid order | an order is paid | warehouse | hours from paid to shipped |
+| `support/` | Answer every customer message | a message arrives | support | minutes to first reply |
+| `returns/` | Receive a return and refund it | a return is requested | support | days from request to refund |
+| `purchasing/` | Reorder stock before it runs out | stock falls to its reorder line | merchandiser | days a product was out of stock |
+
+## Connections
+
+Never a password, a key or a token here: only that the connection exists and who holds it.
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| EXAMPLE store platform | listings, orders, payments | `listings`, `orders`, `returns` | connected |
+| EXAMPLE carrier account | labels and tracking | `orders`, `returns` | connected |
+| EXAMPLE support inbox | customer messages | `support` | connected |
+
+## Roles
+
+A role is a seat, not a person: the name beside it can change.
+
+| Role | Who | Functions |
+|---|---|---|
+| merchandiser | EXAMPLE person | `listings`, `purchasing` |
+| warehouse | EXAMPLE person | `orders` |
+| support | EXAMPLE agent | `support`, `returns` |

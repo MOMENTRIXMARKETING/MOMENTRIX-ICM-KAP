@@ -16,6 +16,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Added
 
+- Industry packs: `examples/packs` holds a filled answer sheet for trades, a bakery, professional services and an online store. `icm-business.sh --packs` lists them from the disk and `--pack NAME` copies one into a folder with no sheet and builds it. A sheet that exists is never replaced.
+- One company, one workspace: a relative Markdown link that lands inside another workspace fails `icm-check.sh --links`, naming it.
 - `icm-loop.sh --consolidate`, forgetting by pointer: a forge proposal for every pair of wiki table rows that give one fact two values and for every `Status: Outdated` block with no `Superseded by` line, then a roll up count of the ledger months past `loop.archive_days`. Evidence is quoted with path and line number, nothing is written, and a section that carries a Status block is retired. `skills/icm-forge/SKILL.md` gains the `consolidate` mode.
 - Every worked example now carries layers 4a and 4b: `raw/` with a dated capture, `wiki/` with an article that cites it, and the grounding rule book. The trade example prices materials from its cited article. Invented data, labelled EXAMPLE.
 - The decisions queue, under `--drift`: a line under Decisions Waiting in `STATE.md` names its `Default:` on silence and a `By:` date. No default warns that it waits forever; a passed date warns that the default applies now. `GOAL.md` tells the agent to queue a call that can wait and carry on.

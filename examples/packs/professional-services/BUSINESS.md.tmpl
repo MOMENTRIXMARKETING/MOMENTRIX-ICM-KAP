@@ -1,0 +1,43 @@
+# EXAMPLE Professional Services Pack - Business
+
+EXAMPLE. A starting sheet for this kind of business. Every name and system is invented. Change any row, add a row, delete a row: the rows decide the folders, nothing else does.
+
+What this business does, function by function. This file is the index: the root `CONTEXT.md` routes here, and every row routes to a folder.
+
+## The Five Questions
+
+1. How does money come in? Referrals and enquiries become scoped engagements.
+2. How is the thing you sell made or done? A named person does the work to an agreed scope and deadline.
+3. How do you get paid, and what happens when you are not? A deposit on signing, then an invoice per milestone; a reminder at seven days.
+4. Who do you pay, and when? Staff monthly, software subscriptions monthly.
+5. What must you comply with? A signed engagement letter before work starts; client records kept confidential.
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `enquiries/` | Answer every enquiry and book the first call | an enquiry arrives | office | hours to first reply |
+| `proposals/` | Scope the work and send the proposal | a first call is done | principal | proposals won out of proposals sent |
+| `engagements/` | Do the work to the scope and the deadline | a proposal is signed | consultant | milestones delivered on the day promised |
+| `billing/` | Invoice each milestone and chase it until paid | a milestone is accepted | office | days from invoice to paid |
+| `client-care/` | Check in after delivery and ask for the next piece of work | an engagement closes | principal | clients who buy again |
+
+## Connections
+
+Never a password, a key or a token here: only that the connection exists and who holds it.
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| EXAMPLE enquiry form | enquiries | `enquiries` | connected |
+| EXAMPLE calendar | calls and deadlines | `enquiries`, `engagements` | connected |
+| EXAMPLE accounts package | proposals, invoices, payments | `proposals`, `billing` | connected |
+
+## Roles
+
+A role is a seat, not a person: the name beside it can change.
+
+| Role | Who | Functions |
+|---|---|---|
+| office | EXAMPLE agent | `enquiries`, `billing` |
+| principal | EXAMPLE person | `proposals`, `client-care` |
+| consultant | EXAMPLE person | `engagements` |

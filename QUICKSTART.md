@@ -526,6 +526,16 @@ Every row gets a folder with a job card and a `SOP.md`. A row written as `wholes
 puts the function inside a department, and the department gets its own card. A bakery lists
 baking and gets no quoting folder. Run it again after adding a row: what exists is kept.
 
+Do not want to start from a blank sheet? Start from a pack and change the rows:
+
+```sh
+sh "$ICM_HOME/scripts/icm-business.sh" --packs
+sh "$ICM_HOME/scripts/icm-business.sh" --pack trades .
+```
+
+A pack is a filled sheet under `examples/packs`, nothing more. It never replaces a sheet you
+already have. One company, one workspace: a link from one workspace into another fails the check.
+
 ---
 
 ## Where to go next

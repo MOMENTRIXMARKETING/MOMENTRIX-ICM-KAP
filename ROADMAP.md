@@ -14,14 +14,14 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Example depth | A raw and wiki layer in every worked example: a dated capture, an article that cites it, an index row and a log entry. The trade example's pricing skill reads its prices from the article | every example passes `scripts/check_evidence.py` with no evidence error, held in the harness |
 | Decisions queue | A decision waiting in `STATE.md` carries its default on silence and the date it takes effect; `GOAL.md` says queue it and carry on | a planted decision with no default, one with no date and one past its date are each caught in the harness |
 | Forget and consolidate | `icm-loop.sh --consolidate`: two wiki rows that give one fact two values become a forge proposal naming the older article, an Outdated block with no pointer becomes another, months past the archive window roll up to a count. It quotes, it never writes | a planted contradiction becomes a proposal, every quoted row is in the file it names and no file changes, in the harness |
+| Industry packs | Four starting answer sheets under `examples/packs`, listed from the disk and copied by `icm-business.sh --pack`. A link from one workspace into another fails the links check | every pack builds and checks clean, the trades pack runs leads to invoicing, a planted cross-company link fails, in the harness |
 | Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
 
 | Row | Scope | Gate | Why it is not in the first pull request |
 |---|---|---|---|
-| Business layer | Industry packs as optional examples | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
-| Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix | Skill lint passes | Depends on the business layer |
+| Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix | Skill lint passes | Skill lint first |
 | Adoption | A rewritten front page, an init command, a docs site, contributor files | A stranger finishes the quickstart inside ten minutes from a clean clone | Written last, so it describes what exists |
 | Self running | Runnable SOP headers, an event spine, replay, closed loop scorecards, an audit trail | A dry run works on three SOPs; replay of the example month passes | Depends on everything above |
 | Release 2.0.0 | Tag, notes | Every pull request merged and green | Last |

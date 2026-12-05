@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 38 and 39 wait on their last CI job. Forget and consolidate is built on a branch stacked on 39.
+- Pull request 40, forget and consolidate, waits on CI. Industry packs are built on a branch stacked on it.
 
 ## Next Action
 
-- Business layer, the next row in `ROADMAP.md`: industry packs as optional examples.
+- Agent patterns, the next row in `ROADMAP.md`: skill lint first.
 
 ## Blockers
 

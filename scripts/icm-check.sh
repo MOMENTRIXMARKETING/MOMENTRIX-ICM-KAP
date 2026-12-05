@@ -1301,6 +1301,31 @@ link_has_scheme() {
     return 0
 }
 
+# Prints the root of the workspace a path sits in, when that path is outside
+# this workspace and inside another one. Prints nothing otherwise. A workspace
+# root is the nearest folder above the path holding IDENTITY.md or BUSINESS.md.
+# A folder this workspace sits inside is its own parent, not another company.
+other_workspace() {
+    _ow_d=$1
+    [ -d "$_ow_d" ] || _ow_d=$(dirname -- "$_ow_d")
+    _ow_d=$(cd -P -- "$_ow_d" 2>/dev/null && pwd -P) || return 0
+    _ow_t=$(cd -P -- "$TARGET" && pwd -P)
+    case "$_ow_d/" in
+        "$_ow_t"/*) return 0 ;;
+    esac
+    while [ -n "$_ow_d" ] && [ "$_ow_d" != "/" ]; do
+        if [ -f "$_ow_d/IDENTITY.md" ] || [ -f "$_ow_d/BUSINESS.md" ]; then
+            case "$_ow_t/" in
+                "$_ow_d"/*) return 0 ;;
+            esac
+            printf '%s\n' "${_ow_d##*/}"
+            return 0
+        fi
+        _ow_d=${_ow_d%/*}
+    done
+    return 0
+}
+
 c_links() {
     printf '%s\n' '-- links --'
     _lk_md="$ICM_TMPDIR/lkmd"
@@ -1369,7 +1394,18 @@ c_links() {
                     [ -n "$_lk_p" ] || continue
                     _lk_n=$((_lk_n + 1))
                     if [ -e "$_lk_dir/$_lk_p" ] || [ -e "$TARGET/$_lk_p" ]; then
-                        :
+                        # One company, one workspace. A link that climbs out
+                        # and lands inside another workspace is a reference to
+                        # another company's files, and it fails.
+                        case $_lk_p in
+                            ../*|*/../*)
+                                _lk_ow=$(other_workspace "$_lk_dir/$_lk_p")
+                                if [ -n "$_lk_ow" ]; then
+                                    icm_fail "$_lk_r links into another workspace, $_lk_ow: $_lk_t. One company, one workspace: copy what you need into raw/ and cite it there"
+                                    _lk_bad=1
+                                fi
+                                ;;
+                        esac
                     else
                         icm_fail "$_lk_r links to a path that does not exist: $_lk_t"
                         _lk_bad=1

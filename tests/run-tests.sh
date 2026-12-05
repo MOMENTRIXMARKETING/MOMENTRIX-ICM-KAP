@@ -3758,6 +3758,56 @@ run "$SCRIPTS/icm-check.sh" --frontmatter "$BD"
 assert_rc "a department skill with no frontmatter fails" 1
 assert_out "the department skill is named by its path" "quoting/skills/price-job/SKILL.md does not open with frontmatter"
 
+# --- industry packs: a starting sheet, never a fixed list ---------------------
+# A pack is an answer sheet on disk. The list of packs is the folder listing,
+# and every pack builds into a workspace that checks clean.
+run "$SCRIPTS/icm-business.sh" --packs
+assert_rc "--packs lists and exits 0" 0
+assert_out "the trades pack is listed" "trades"
+assert_out "the bakery pack is listed" "bakery"
+for PK_D in "$ROOT"/examples/packs/*/; do
+    PK_N=${PK_D%/}
+    PK_N=${PK_N##*/}
+    PK_W=$(fixture "pack $PK_N")
+    run "$SCRIPTS/icm-business.sh" --pack "$PK_N" "$PK_W"
+    assert_rc "pack $PK_N: the sheet is copied and built" 0
+    assert_file "pack $PK_N: the answer sheet lands in the workspace" "$PK_W/BUSINESS.md"
+    run "$SCRIPTS/icm-plan.sh" --quiet "$PK_W"
+    run "$SCRIPTS/icm-apply.sh" "$PK_W"
+    run "$SCRIPTS/icm-check.sh" "$PK_W"
+    assert_rc "pack $PK_N: the full check exits clean" 0
+    assert_out "pack $PK_N: the full check has no FAIL" "FAIL 0"
+done
+PK_T="$WORK/pack trades"
+for PK_F in leads quoting scheduling delivery invoicing; do
+    assert_file "trades pack: $PK_F has its procedure, quote to payment" "$PK_T/$PK_F/SOP.md"
+done
+assert_nofile "bakery pack: a bakery does not quote" "$WORK/pack bakery/quoting/CONTEXT.md"
+run "$SCRIPTS/icm-business.sh" --pack bakery "$PK_T"
+assert_rc "a pack never replaces a sheet that exists, exit 2" 2
+assert_out "the refusal says the sheet is kept" "already holds a BUSINESS.md, which is kept"
+run grep -c "quoting" "$PK_T/BUSINESS.md"
+assert_not_out "the kept sheet is still the trades sheet" "^0$"
+run "$SCRIPTS/icm-business.sh" --pack ../trades "$WORK"
+assert_rc "a pack name with a slash is refused" 2
+run "$SCRIPTS/icm-business.sh" --pack no-such-pack "$WORK"
+assert_rc "an unknown pack is refused" 2
+assert_out "the refusal points at the list" "List them with --packs"
+PK_DRY=$(fixture "pack dry")
+run "$SCRIPTS/icm-business.sh" --dry-run --pack bakery "$PK_DRY"
+assert_rc "--dry-run with a pack exits 0" 0
+assert_nofile "--dry-run with a pack writes no sheet" "$PK_DRY/BUSINESS.md"
+
+# One company, one workspace: a link into another company's workspace fails.
+printf '\nSee [their sheet](../../pack%%20bakery/BUSINESS.md).\n' >> "$PK_T/quoting/SOP.md"
+run "$SCRIPTS/icm-check.sh" --links "$PK_T"
+assert_rc "a planted cross-company link fails" 1
+assert_out "the failure names the other workspace" "quoting/SOP.md links into another workspace, pack bakery"
+: > "$WORK/loose note.md"
+printf '\nSee [a note](../../loose%%20note.md).\n' >> "$WORK/pack online-store/orders/SOP.md"
+run "$SCRIPTS/icm-check.sh" --links "$WORK/pack online-store"
+assert_not_out "a link to a loose file outside any workspace is not a cross-company link" "another workspace"
+
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.
 SX=$(fixture "has secrets")

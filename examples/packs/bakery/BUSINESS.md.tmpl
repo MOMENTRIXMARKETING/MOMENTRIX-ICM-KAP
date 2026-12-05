@@ -1,0 +1,43 @@
+# EXAMPLE Bakery Pack - Business
+
+EXAMPLE. A starting sheet for this kind of business. Every name and system is invented. Change any row, add a row, delete a row: the rows decide the folders, nothing else does.
+
+What this business does, function by function. This file is the index: the root `CONTEXT.md` routes here, and every row routes to a folder.
+
+## The Five Questions
+
+1. How does money come in? Over the counter every trading day, and standing orders from cafes.
+2. How is the thing you sell made or done? Baked before opening from the day's production sheet.
+3. How do you get paid, and what happens when you are not? Counter sales are paid at the till. Cafes are billed weekly; a reminder at seven days.
+4. Who do you pay, and when? Flour and dairy suppliers weekly, staff fortnightly.
+5. What must you comply with? Food safety records kept daily; allergens listed on every product.
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `production/` | Bake the day's products to the production sheet | before opening every trading day | head baker | products wasted at close |
+| `counter-sales/` | Sell over the counter and record the takings | a customer walks in | shop staff | daily takings |
+| `wholesale/orders/` | Take and confirm cafe orders | an order arrives | owner | orders filled on time |
+| `wholesale/accounts/` | Bill the cafes and chase them until paid | the week closes | owner | days from invoice to paid |
+| `purchasing/` | Order ingredients before stock runs out | stock falls to its reorder line | head baker | days an ingredient ran out |
+
+## Connections
+
+Never a password, a key or a token here: only that the connection exists and who holds it.
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| EXAMPLE till | counter takings | `counter-sales` | connected |
+| EXAMPLE order inbox | cafe orders | `wholesale/orders` | connected |
+| EXAMPLE accounts package | invoices, payments, supplier bills | `wholesale/accounts`, `purchasing` | connected |
+
+## Roles
+
+A role is a seat, not a person: the name beside it can change.
+
+| Role | Who | Functions |
+|---|---|---|
+| head baker | EXAMPLE person | `production`, `purchasing` |
+| shop staff | EXAMPLE person | `counter-sales` |
+| owner | EXAMPLE person | `wholesale/orders`, `wholesale/accounts` |

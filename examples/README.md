@@ -12,6 +12,8 @@ Read an example when a spec sentence is clear but the shape it produces is not.
 | [`orchestra-pipeline/`](orchestra-pipeline) | `wiki`, extended with Orchestra | reserved intake, typed workflow edges, strict preflight, and an evidence-based final report |
 | [`trade-business/`](trade-business) | `quick`, built by `icm-business.sh` | a business generated from its own answer sheet: four functions, one job walked from enquiry to paid, an agent that runs to the goal and calls the owner only on a listed call |
 
+[`packs/`](packs) holds starting answer sheets by industry, one `BUSINESS.md.tmpl` each: trades, bakery, professional services, online store. `scripts/icm-business.sh --pack NAME` copies one into an empty folder and builds it. They are sheets, not workspaces.
+
 Archetype names are the ones `icm-plan.sh --archetype` takes. `spec/CLI-CONTRACT.md` owns them.
 
 ## raw and wiki: the evidence pair

@@ -21,7 +21,7 @@ export ICM_HOME
 
 usage() {
     cat <<'ICM_EOF'
-usage: icm-business.sh [--dry-run] [target-dir]
+usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [target-dir]
 
 Reads the Functions table in target-dir/BUSINESS.md and creates, for every
 row, the function folder with its job card (CONTEXT.md) and its procedure
@@ -33,6 +33,10 @@ A file that already exists is kept, never rewritten. target-dir defaults to
 the current directory.
 
   --dry-run   print what would be created, write nothing
+  --pack NAME start from an industry pack: copy its answer sheet to
+              target-dir/BUSINESS.md when no sheet is there, then build.
+              A sheet that exists is kept and the pack is refused
+  --packs     list the packs under examples/packs and stop
   -h, --help  this text
 
 Run it before icm-plan.sh and icm-apply.sh, so the workspace map and the
@@ -44,9 +48,24 @@ ICM_EOF
 
 DRY=0
 TARGET=""
+PACK=""
+PACKS_DIR="$ICM_HOME/examples/packs"
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1 ;;
+        --packs)
+            # A pack is a folder holding an answer sheet. The list is the disk.
+            for _pk_d in "$PACKS_DIR"/*/; do
+                [ -f "${_pk_d}BUSINESS.md.tmpl" ] || continue
+                _pk_n=${_pk_d%/}
+                printf '%s\n' "${_pk_n##*/}"
+            done
+            exit 0 ;;
+        --pack)
+            [ $# -ge 2 ] || { printf 'FAIL --pack needs a name. List them with --packs\n' >&2; exit 2; }
+            PACK="$2"
+            shift ;;
+        --pack=*) PACK="${1#--pack=}" ;;
         -h|--help) usage; exit 0 ;;
         -*) printf 'FAIL unknown flag: %s\n' "$1" >&2; usage >&2; exit 2 ;;
         *)  [ -z "$TARGET" ] || { printf 'FAIL more than one target-dir\n' >&2; exit 2; }
@@ -58,6 +77,24 @@ done
 [ -d "$TARGET" ] || { printf 'FAIL not a directory: %s\n' "$TARGET" >&2; exit 2; }
 TARGET=$(icm_abspath "$TARGET")
 SHEET="$TARGET/BUSINESS.md"
+if [ -n "$PACK" ]; then
+    # A name is one folder under the packs folder: no slash, no dot start.
+    case "$PACK" in
+        ""|*/*|.*|-*) printf 'FAIL not a pack name: %s. List them with --packs\n' "$PACK" >&2; exit 2 ;;
+    esac
+    [ -f "$PACKS_DIR/$PACK/BUSINESS.md.tmpl" ] || { printf 'FAIL no pack named %s. List them with --packs\n' "$PACK" >&2; exit 2; }
+    if [ -e "$SHEET" ] || [ -L "$SHEET" ]; then
+        printf 'FAIL %s already holds a BUSINESS.md, which is kept. Drop --pack to build from it\n' "$TARGET" >&2
+        exit 2
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        printf 'would copy the %s pack sheet to BUSINESS.md\n' "$PACK"
+        SHEET="$PACKS_DIR/$PACK/BUSINESS.md.tmpl"
+    else
+        cp "$PACKS_DIR/$PACK/BUSINESS.md.tmpl" "$SHEET"
+        printf 'ok   copied the %s pack sheet to BUSINESS.md. Every row is yours to change\n' "$PACK"
+    fi
+fi
 [ -f "$SHEET" ] || { printf 'FAIL no BUSINESS.md in %s. Fill in the business answer sheet and save it there\n' "$TARGET" >&2; exit 2; }
 
 icm_init "$TARGET"
