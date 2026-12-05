@@ -10,7 +10,9 @@ Layer 0. Read this before anything else, every session.
 orchestra-pipeline/
 ├── IDENTITY.md              # layer 0, you are here
 ├── CONTEXT.md               # layer 1, typed routing and session rules
+├── STATE.md                 # the handoff: where the work stands
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
+├── AGENTS.md                # adapter, a pointer for every other agent
 ├── _config/                 # layer 3, five human-owned rule books
 ├── _log/                    # central ledger and forge proposals
 ├── raw/                     # layer 4a, immutable public-safe captures

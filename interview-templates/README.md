@@ -30,6 +30,7 @@ every byte the toolkit writes.
 | `CONTEXT.folder.md.tmpl` | `icm-context` | a folder `CONTEXT.md` |
 | `LOOP-LEDGER.md.tmpl` | `icm-log` | `_log/LOOP-LEDGER.md` |
 | `questionnaire.md.tmpl` | `icm-scaffold` | the interview itself, not the workspace |
+| `BUSINESS.md.tmpl` | `icm-scaffold` | `BUSINESS.md`, the answer sheet `icm-business.sh` builds from |
 | `config/conventions.md.tmpl` | `icm-scaffold` | `_config/conventions.md` |
 | `config/glossary.md.tmpl` | `icm-scaffold` | `_config/glossary.md` |
 | `config/voice.md.tmpl` | `icm-scaffold` | `_config/voice.md` |

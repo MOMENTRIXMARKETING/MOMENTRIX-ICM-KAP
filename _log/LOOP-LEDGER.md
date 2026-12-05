@@ -103,3 +103,35 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-11-25 | Patched | BUILD-CONTRACT.md | FP-2026-11-25-01 |
 | 2026-11-25 | Use | icm-log | skills/icm-log/SKILL.md | closes folder, one close file per pull request | ok | 1 |
 | 2026-11-25 | closes folder: one close file per pull request, read with the ledger as one record | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-loop.sh |
+| 2026-12-05 | Miss | 3 | CONTEXT.md | Session Close logged misses and uses but nothing said where the work stood, so each new agent restarted cold and three pull requests sat open and overlapping | a STATE.md handoff, read at Session Start and rewritten at Session Close step 0, checked against the ledger |
+| 2026-12-05 | Miss | 2 | skills/icm-scaffold/SKILL.md | adapters defaulted to none and the check only warned, so an agent on any harness but one had no front door and an adapter could grow rules unseen | adapters on by default as pointers, the check fails one that holds rules or skips the Session Close |
+| 2026-12-05 | Miss | 2 | launchd/README.md | the Mac wrappers and the mirror sync shipped one person's cloud path, name and machine name as defaults in a public repo | ICM_WORKSPACE and ICM_MIRROR_DIR, and a test that greps the repo for the three words |
+| 2026-12-05 | Miss | 2 | .github/workflows/ci.yml | nothing failed a pull request that changed files and never closed, so the close was the step that got dropped | scripts/icm-exit-gate.sh, run by CI on every pull request |
+| 2026-12-05 | Patched | CONTEXT.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | skills/icm-scaffold/SKILL.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | launchd/README.md | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Patched | .github/workflows/ci.yml | human directed edit, phase 0 one front door, no proposal |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | phase 0 one front door | ok | 0 |
+| 2026-12-05 | phase 0 one front door: STATE.md, default adapters, strict adapter check, state and review_by checks, exit gate, personal paths removed | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-exit-gate.sh |
+| 2026-12-05 | Miss | 2 | scripts/icm-check.sh | the routes check proved a target existed and nothing more, so a routed folder with no job card, a job card nothing routed to and a folder no route named all passed | close the graph in both directions inside the routes check |
+| 2026-12-05 | Miss | 2 | tests/run-tests.sh | a job card was written into the interview templates folder, which a standing test reserves for .tmpl files, and only the full harness caught it | route to the folder's README instead of carding a folder whose contents are constrained |
+| 2026-12-05 | Patched | scripts/icm-check.sh | human directed edit, closed routing graph, no proposal |
+| 2026-12-05 | Use | icm-context | skills/icm-context/SKILL.md | job cards for the toolkit's routed folders | rework | 1 |
+| 2026-12-05 | closed routing graph: cardless, unrouted and stray folders caught by the routes check; five job cards for the toolkit itself | 2 | customer result | 2 | 0/2/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | Patched | spec/authority-model.md | human directed edit, the owner approved the auto patch grant for skills in session, no proposal |
+| 2026-12-05 | Patched | skills/icm-forge/SKILL.md | human directed edit, auto mode and revert, no proposal |
+| 2026-12-05 | Use | icm-forge | skills/icm-forge/SKILL.md | auto patch grant: fence, undo copy, revert verdict | ok | 0 |
+| 2026-12-05 | auto patch: the forge may create or edit a skill with no approval, fenced and undoable by check, reverted by the index on a later miss | 3 | customer result | 2 | 0/1/0/0 | 0 | T3 (owner approved less human approval on skills) | spec/authority-model.md |
+| 2026-12-05 | T3 | a change to who may edit without approval | owner said yes to self updating skills |  |
+| 2026-12-05 | Miss | 2 | GOAL.md | a new root document invoked a script by a bare relative path and was pushed before the full harness ran, so CI went red on a docs commit | run the full harness before every push, a docs only change included |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | skill placement check and the goal contract | rework | 1 |
+| 2026-12-05 | skill placement: department skills in the department, shared at the root, four placement failures caught by the routes check; GOAL.md locked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | business interview: answer sheet, generator, bakery and builder fixtures | ok | 0 |
+| 2026-12-05 | business interview: BUSINESS.md rows decide the function folders, no fixed list; department skills now frontmatter checked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-business.sh |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | goal contract installed in every workspace with the five calls | ok | 0 |
+| 2026-12-05 | goal contract: GOAL.md installs everywhere, Session Start says run to done and call only on a listed call, function folders point at it | 2 | customer result | 2 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | Miss | 2 | scripts/icm-business.sh | a backticked file name inside an unquoted heredoc ran as a command, so the procedure lost its pointer to the goal contract, and the harness passed because stderr was never asserted | assert that generator output never contains "not found"; escape every backtick in an unquoted heredoc |
+| 2026-12-05 | Miss | 2 | scripts/icm-business.sh | a business that added a function after install failed the map check with no script able to fix it | the generator adds new folders to the fenced map, with a backup |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | business index checks, scorecard, expiring approvals, map growth | rework | 2 |
+| 2026-12-05 | business index held to its word: connections, roles, scorecard, approvals with end dates, map grows with the business | 2 | customer result | 2 | 0/2/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | T1 | merging needs a human yes | owner signed: auto merge once green, squash | yes |

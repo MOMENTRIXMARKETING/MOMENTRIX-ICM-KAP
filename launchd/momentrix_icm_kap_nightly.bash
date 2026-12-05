@@ -8,7 +8,8 @@
 # launchd records a red last-exit instead of a false green.
 #
 # Paths can be overridden with environment variables for tests and for a
-# non-default home. Defaults are Matty's MacBook-Pro-2 layout.
+# non-default home. Set ICM_WORKSPACE to the live workspace and ICM_MIRROR_DIR
+# to the folder that holds the mirror. The defaults below are placeholders.
 #
 # Install (one line, on the Mac; do not reload launchd, the next 22:59 run
 # picks this up):
@@ -18,9 +19,9 @@ set -u
 
 HOME_DIR="${MOMENTRIX_HOME:-$HOME}"
 TOOLKIT_DESKTOP="${TOOLKIT_DESKTOP:-$HOME_DIR/Desktop/LAPTOP CODING BRAIN/momentrix-icm-kap-toolkit}"
-TOOLKIT_DROPBOX="${TOOLKIT_DROPBOX:-$HOME_DIR/Library/CloudStorage/Dropbox-Momentrix/Matty Mannion/CODE/momentrix-icm-kap-toolkit}"
-# Desktop is the write folder. The Dropbox tree is the mirror, not the live workspace.
-LIVE_WORKSPACE="${LIVE_WORKSPACE:-$HOME_DIR/Desktop/MOMENTRIX}"
+TOOLKIT_MIRROR="${TOOLKIT_MIRROR:-${ICM_MIRROR_DIR:-$HOME_DIR/icm-mirror}/momentrix-icm-kap-toolkit}"
+# Desktop is the write folder. The mirror tree is the copy, not the live workspace.
+LIVE_WORKSPACE="${LIVE_WORKSPACE:-${ICM_WORKSPACE:-$HOME_DIR/Desktop/MOMENTRIX}}"
 LIVE_LOG_DIR="${LIVE_LOG_DIR:-$LIVE_WORKSPACE/_log}"
 SKILLS_DIR="${SKILLS_DIR:-$LIVE_WORKSPACE/15-SKILLS}"
 # Real sync script, not the TOOLS/ shim.
@@ -31,7 +32,7 @@ PROBLEMLOG="${PROBLEMLOG:-$LIVE_LOG_DIR/NIGHTLY-ICM-KAP-CHECK-PROBLEMS.md}"
 now="$(date +"%Y-%m-%d %H:%M")"
 problems=()
 desktop_head=""
-dropbox_head=""
+mirror_head=""
 saw_eperm=0
 
 notify() {
@@ -104,7 +105,7 @@ check_repo() {
     printf -v "$outvar" '%s' "$head"
 }
 
-# --- whole-of-MOMENTRIX mirror: Desktop -> Dropbox, additive only ---
+# --- whole-of-MOMENTRIX mirror: Desktop -> mirror, additive only ---
 mirror_summary=""
 if [ ! -x "$MIRROR_SYNC_SCRIPT" ]; then
     add_problem "Mirror sync script missing or not executable: $MIRROR_SYNC_SCRIPT"
@@ -113,21 +114,21 @@ else
     mirror_rc=$?
     mirror_summary="$mirror_out"
     if [ "$mirror_rc" -ne 0 ]; then
-        add_problem "Desktop/MOMENTRIX -> Dropbox mirror had failures: $mirror_out"
+        add_problem "Desktop/MOMENTRIX -> mirror had failures: $mirror_out"
     fi
     case "$mirror_out" in
         *"Operation not permitted"*)
-            add_problem "Desktop/MOMENTRIX -> Dropbox mirror: Operation not permitted"
+            add_problem "Desktop/MOMENTRIX -> mirror: Operation not permitted"
             ;;
     esac
 fi
 
 # --- git clones: pull-only, never push ---
 check_repo "$TOOLKIT_DESKTOP" "Desktop toolkit" desktop_head
-check_repo "$TOOLKIT_DROPBOX" "Dropbox toolkit clone" dropbox_head
+check_repo "$TOOLKIT_MIRROR" "mirror toolkit clone" mirror_head
 
-if [ -n "$desktop_head" ] && [ -n "$dropbox_head" ] && [ "$desktop_head" != "$dropbox_head" ]; then
-    add_problem "Toolkit clones out of sync: Desktop=$desktop_head Dropbox=$dropbox_head"
+if [ -n "$desktop_head" ] && [ -n "$mirror_head" ] && [ "$desktop_head" != "$mirror_head" ]; then
+    add_problem "Toolkit clones out of sync: Desktop=$desktop_head mirror=$mirror_head"
 fi
 
 # --- live workspace: 15-SKILLS is the live skills folder (not SKILLS/_LOGS) ---

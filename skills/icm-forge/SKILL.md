@@ -253,6 +253,42 @@ Every miss against that path dated before this line is closed. A miss dated the 
 
 ---
 
+## Mode: auto
+
+The auto patch, defined in `$ICM_HOME/spec/authority-model.md`. It runs at the end of `run` when `forge.auto_patch.enabled` in `icm.defaults.json` is `true`. It is the only time the forge applies its own proposal, and it applies it to a skill and nothing else.
+
+For each proposal this run wrote whose path is a `SKILL.md` under a skills folder and whose kind is `edit` or `new`:
+
+1. **Count the evidence.** Fewer ledger lines than `forge.auto_patch.min_evidence` for the same fault: leave it `proposed` and stop.
+2. **Require the test.** A proposal whose test line says none possible stays `proposed`. No test, no auto patch.
+3. **Check the fence.** The smallest edit must touch that one file. If it also needs a rule book, a job card, a limit, an approval rule or outbound wording, it stays `proposed`.
+4. **Save the undo first.** Take the id `AP-<YYYY-MM-DD>-<NN>` and copy the current file to the versions folder before touching it:
+
+```sh
+mkdir -p _log/skill-versions && cp "$SKILL" "_log/skill-versions/$APID.prev"
+```
+
+For kind `new` write the single word `new` into that file instead.
+
+5. **Apply the smallest edit**, surgically, as `approve` step 4 describes. Run the test. If it fails, restore the saved file and leave the proposal `proposed`.
+6. **Stamp and log.** Status becomes `auto patched <date>, <APID>`. Then one patched line:
+
+```sh
+printf '| %s | Patched | %s | %s |\n' "$(date +%Y-%m-%d)" "$SKILL" "$APID" >> _log/LOOP-LEDGER.md
+```
+
+7. **Report.** List every auto patch in the reply and in the weekly review block: the skill, the id, the evidence count. The human reads it after the fact.
+
+**Revert.** When the index gives a skill the verdict `revert`, a miss is dated after its auto patch. Copy the `.prev` file back over the skill (or remove the skill if the file holds `new`), write a patched line with the id `RV-` and the same suffix, and write the fix again as an ordinary proposal that waits for a human. Never auto patch the same fault on the same skill twice.
+
+Run the check after any auto patch or revert. It fails an `AP-` line outside the fence or with no saved version:
+
+```sh
+sh "$ICM_HOME/scripts/icm-check.sh" --drift .
+```
+
+---
+
 ## The cron
 
 The weekly run is a scheduled task. Two halves, and the first needs no model at all.

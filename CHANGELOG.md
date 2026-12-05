@@ -1,0 +1,45 @@
+# Changelog
+
+What changed, newest first. Dates are the day the change merged or, for Unreleased, the day it was written.
+
+## Unreleased
+
+Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
+
+### Added
+
+- `STATE.md`, the handoff. Installed by every archetype. Session Start reads it, Session Close step 0 rewrites it. Required sections live in `icm.defaults.json`.
+- Adapters on by default: `AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` install beside `CLAUDE.md`. Each is the same two line pointer in plain markdown, no import syntax.
+- `scripts/icm-exit-gate.sh`. Fails a branch that changes files and adds no ledger line and no close file. CI runs it on every pull request.
+- The state check, run with `--drift`: warns when `STATE.md` is older than the newest ledger line, and when any file's `review_by` frontmatter date has passed.
+- The closed routing graph, run with `--routes`: a routed folder with no job card fails, a job card nothing routes to fails, a top-level folder nothing routes to warns (or fails when `routes.unrouted_folder` is `fail`).
+- Job cards for the toolkit's own routed folders: `scripts/`, `skills/`, `spec/`, `docs/`, `launchd/`.
+- Skill placement, run with `--routes`: a department's own skills live in `<dept>/skills/`, shared ones at the root. The check fails a department skill no job card there lists, a department using another department's skill, a root skill only one department uses, and one name in two places.
+- `scripts/icm-business.sh` and the `BUSINESS.md` answer sheet. One row per function the business runs, in its own words; the script creates each function folder with a job card and a `SOP.md`, and a department card where a row names a department. No fixed list of functions ships. The root routes to `BUSINESS.md`, the routes check reads its Functions table, and the map lists the functions inside a department.
+- The business index is held to its word, under `--routes`: a listed function that is not built fails, a connection or role naming a function the index does not list fails, an owner with no row in Roles fails, a function with no `SCORECARD.md` row fails. `icm-business.sh` writes `SCORECARD.md` and appends a row per new function.
+- Standing approvals in `GOAL.md` carry an end date: none fails, a passed one warns that the action is a call to the owner again.
+- The frontmatter check reads a department's own skills as well as the root ones.
+- `GOAL.md` installs in every workspace: done lines, purpose, ceiling, lanes, standing approvals and the five calls to the owner. Session Start reads it and tells the agent to run to done and call only on a listed call. The check requires its sections and counts its done lines. Function folders point at it instead of stopping for approval.
+- `GOAL.md` at the toolkit root, the locked contract every task here inherits.
+- The auto patch: the forge may create or edit a skill with no approval under five conditions in `spec/authority-model.md`. The check fences every `AP-` patched line and requires a saved prior version; the index gives `revert` when a miss follows an auto patch. `forge.auto_patch.enabled` turns it off.
+- `ROADMAP.md`, this file, and `docs/audit/baseline.md`.
+- `STATE.md` and `AGENTS.md` in all three worked examples.
+- Secret file patterns in `.gitignore`.
+
+### Changed
+
+- The adapters check is strict. An adapter that never mentions `IDENTITY.md`, skips the Session Close pointer, or runs over `adapters.ceiling_chars` now fails. It used to warn on the first and ignore the rest.
+- The Session Close gains step 0, state. The four that follow are unchanged.
+- The `CLAUDE.md` block names `STATE.md` in the read order.
+
+### Fixed
+
+- No personal path, owner name or machine name is left in the repo. The Mac job wrappers and the mirror sync read `ICM_WORKSPACE` and `ICM_MIRROR_DIR`.
+
+### Upgrade note
+
+A Mac that re-copies the wrappers under `launchd/` must set `ICM_MIRROR_DIR` first. The old default pointed at one person's cloud folder and is gone.
+
+## 1.0.0
+
+The toolkit as it stood at commit 7dbf862: check, plan, apply, rollback, the loop, the forge, Orchestra.

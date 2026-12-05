@@ -51,7 +51,7 @@ git -C "$ND/drop-tk" checkout -q main
 run env \
     MOMENTRIX_HOME="$ND" \
     TOOLKIT_DESKTOP="$ND/desk-tk" \
-    TOOLKIT_DROPBOX="$ND/drop-tk" \
+    TOOLKIT_MIRROR="$ND/drop-tk" \
     LIVE_WORKSPACE="$ND/live" \
     MIRROR_SYNC_SCRIPT="$ND/live/16-TOOLS/momentrix-mirror-sync.sh" \
     bash "$NIGHTLY"
@@ -71,7 +71,7 @@ git -C "$NE/drop-tk" checkout -q main
 run env \
     MOMENTRIX_HOME="$NE" \
     TOOLKIT_DESKTOP="$NE/desk-tk" \
-    TOOLKIT_DROPBOX="$NE/drop-tk" \
+    TOOLKIT_MIRROR="$NE/drop-tk" \
     LIVE_WORKSPACE="$NE/live" \
     MIRROR_SYNC_SCRIPT="$NE/live/16-TOOLS/momentrix-mirror-sync.sh" \
     bash "$NIGHTLY"
@@ -95,7 +95,7 @@ git -C "$NS/drop-tk" checkout -q main
 run env \
     MOMENTRIX_HOME="$NS" \
     TOOLKIT_DESKTOP="$NS/desk-tk" \
-    TOOLKIT_DROPBOX="$NS/drop-tk" \
+    TOOLKIT_MIRROR="$NS/drop-tk" \
     LIVE_WORKSPACE="$NS/live" \
     MIRROR_SYNC_SCRIPT="$NS/live/16-TOOLS/momentrix-mirror-sync.sh" \
     bash "$NIGHTLY"

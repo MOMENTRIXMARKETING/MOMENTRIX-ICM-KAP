@@ -406,6 +406,8 @@ Keep legacy routing.
 |---|---|
 | Done | `02-b/CONTEXT.md` |
 ICM_LEGACY
+# The routing graph is closed: the root routes to the first card.
+printf '| Start | `01-a/CONTEXT.md` | - | NEXT |\n' >> "$D/CONTEXT.md"
 t_begin
 run "$CHECK" --only routes "$D"
 t_rc 0

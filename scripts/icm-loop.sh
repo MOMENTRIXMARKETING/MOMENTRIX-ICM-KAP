@@ -199,7 +199,7 @@ done
 # Ledger line shapes read, by the literal in column two:
 #   | date | Miss    | sev | path | what | fix |
 #   | date | Use     | name | path | task | outcome | misses |
-#   | date | Patched | path | id |
+#   | date | Patched | path | id |     an id starting AP- is an auto patch
 # Anything else with a date in column one is a task line or a call line and
 # counts as work done.
 awk -F '|' \
@@ -248,6 +248,9 @@ BEGIN {
         nmiss++
         if (age >= 0 && age < starve) miss_win++
         misstotal[p]++
+        # A miss dated after an auto patch means the unapproved edit made the
+        # skill worse. Strictly after: same day lines cannot be ordered.
+        if (lastpatch[p] != "" && dn(d) > lastpatch_dn[p]) aftermiss[p]++
         if (dn(d) >= lastpatch_dn[p]) {
             openmiss[p]++
             if (sev >= 3) osev3[p]++
@@ -278,6 +281,7 @@ BEGIN {
         if (!(p in name)) name[p] = p
         if (dn(d) >= lastpatch_dn[p]) {
             lastpatch_dn[p] = dn(d); lastpatch[p] = d
+            lastpatch_id[p] = trim($5); aftermiss[p] = 0
             # misses before this patch are closed: reset the open counters
             openmiss[p] = 0; osev3[p] = 0; osev2[p] = 0; maxsev[p] = 0; recur[p] = 0
         }
@@ -342,6 +346,7 @@ END {
         v = "ok"
         if (p == "none") v = (openmiss[p] > 0) ? "uncovered" : "ok"
         else if (!(p in ondisk)) v = "ghost"
+        else if (lastpatch_id[p] ~ /^AP-/ && aftermiss[p] > 0) v = "revert"
         else if (recur[p] >= recurn) v = "rewrite"
         else if (osev3[p] >= sev3n || osev2[p] >= sev2n) v = "hole"
         else if ((k == "skill" || k == "job card") && ledger_age >= archive && uses60[p] == 0) v = "archive"
@@ -357,6 +362,7 @@ END {
     printf "\n## Verdicts\n\n"
     printf "Every verdict is a mechanical report. The count is a fact, the action is a human decision, and the forge writes the proposal.\n\n"
     printf "| Verdict | The count that tripped it | What a human decides |\n|---|---|---|\n"
+    printf "| revert | The last patch was an auto patch, id AP-, and a miss is dated after it | Nothing to decide. The forge restores the saved version, then proposes the fix the slow way |\n"
     printf "| rewrite | %d or more open misses starting RECURRENCE: | The last fix was wrong at the concept level. Rewrite the file, do not patch it |\n", recurn
     printf "| hole | %d open miss at sev 3, or %d at sev 2 or higher, since the last patch | The forge proposes the smallest edit |\n", sev3n, sev2n
     printf "| ghost | The ledger names a path that is not on disk. Ghost wins over hole and rewrite, so the forge never proposes an edit to a file that does not exist | Fix the path in future lines, or the file was moved without a patched line |\n"

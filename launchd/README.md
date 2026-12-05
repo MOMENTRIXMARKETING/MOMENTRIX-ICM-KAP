@@ -8,7 +8,16 @@ run uses it.
 These jobs are bash (not POSIX sh). They are kept out of `scripts/*.sh` so
 CI's `dash -n` gate does not parse bash arrays.
 
-## Install on MacBook-Pro-2 (one line each)
+## Paths
+
+No personal path ships in these scripts. Set two variables in the plist's `EnvironmentVariables`, or in the shell that runs the job:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `ICM_WORKSPACE` | the live workspace the jobs read and log into | `~/Desktop/MOMENTRIX` |
+| `ICM_MIRROR_DIR` | the folder that holds the additive mirror | `~/icm-mirror` |
+
+## Install on the Mac (one line each)
 
 ```sh
 cp launchd/momentrix_icm_kap_nightly.bash ~/scripts/momentrix_icm_kap_nightly.sh && chmod +x ~/scripts/momentrix_icm_kap_nightly.sh

@@ -10,7 +10,9 @@ Layer 0. Read this before anything else, every session.
 architect-company/
 ├── IDENTITY.md              # layer 0, you are here: where am I
 ├── CONTEXT.md               # layer 1: where do I go
+├── STATE.md                 # the handoff
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
+├── AGENTS.md                # adapter, a pointer
 ├── ARCHITECT.md             # layer 2 job card for this root folder
 ├── status.md                # layer 4b: rollup, one line per department
 ├── report.md                # pointer at the newest architect report

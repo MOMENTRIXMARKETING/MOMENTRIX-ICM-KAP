@@ -89,6 +89,12 @@ excluded folder is never a candidate, so it can never appear as a `SKIP` row, or
 CREATE - absent, apply would write these
   IDENTITY.md                        layer 0 identity, absent
   CONTEXT.md                         layer 1 routing, absent
+  STATE.md                           handoff state, absent
+  GOAL.md                            goal contract, absent
+  AGENTS.md                          adapter, a pointer to IDENTITY.md, absent
+  GEMINI.md                          adapter, a pointer to IDENTITY.md, absent
+  .cursorrules                       adapter, a pointer to IDENTITY.md, absent
+  .github/copilot-instructions.md    adapter, a pointer to IDENTITY.md, absent
   _config/voice.md                   layer 3 rule book, absent
 ```
 

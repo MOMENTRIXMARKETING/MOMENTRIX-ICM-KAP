@@ -10,7 +10,9 @@ Layer 0. Read this before anything else, every session.
 content-pipeline/
 ├── IDENTITY.md              # layer 0, you are here: where am I
 ├── CONTEXT.md               # layer 1: where do I go
+├── STATE.md                 # the handoff: where the work stands
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
+├── AGENTS.md                # adapter, a pointer for every other agent
 ├── _config/                 # layer 3 rule books: conventions, glossary, voice, style
 ├── _log/                    # layer 4b: the ledger and the forge proposals
 ├── 01-research/             # stage 1: the question becomes a sourced brief

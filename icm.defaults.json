@@ -39,6 +39,10 @@
   ],
   "required_sections": {
     "IDENTITY.md":     ["## Workspace Map", "## Rules"],
+    "STATE.md":        ["## In Flight", "## Next Action", "## Blockers", "## Decisions Waiting", "## Last Agent"],
+    "GOAL.md":         ["## Goal", "## Purpose", "## Budget ceiling", "## Lanes", "## Standing approvals", "## Calls", "## Sunset"],
+    "BUSINESS.md":     ["## Functions"],
+    "SOP.md":          ["## Purpose", "## Trigger", "## Steps", "## Owner", "## Judged On", "## Escalation"],
     "CONTEXT.root.md": ["## Routing", "## Session Start", "## Session Close", "## Rule Books"],
     "CONTEXT.stage.md":["## Purpose", "## Inputs", "## Process", "## Outputs", "## Routing"],
     "_config/conventions.md":     ["## Quick Reference", "## One Home Per Fact", "## Where A Learned Thing Lives", "## When a rule is wrong"],
@@ -53,6 +57,23 @@
   },
   "orchestra": {
     "stage_required_sections": ["## Purpose", "## Inputs", "## Process", "## Outputs", "## Routing", "## Preflight"]
+  },
+  "adapters": {
+    "note": "An adapter is a pointer. Over this many chars it is holding rules, and the checker fails it.",
+    "files": ["AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"],
+    "ceiling_chars": 600
+  },
+  "forge": {
+    "auto_patch": {
+      "note": "The forge may create or edit a skill with no approval when the evidence count is met, the proposal carries a passing test, and the prior version is saved. Only a SKILL.md under a skills folder. Never a rule book, a job card, a spend limit or an approval rule. false turns it off and every change waits for a human again.",
+      "enabled": true,
+      "min_evidence": 3,
+      "versions": "_log/skill-versions"
+    }
+  },
+  "routes": {
+    "note": "A top-level folder with no job card and no route is invisible to an agent. warn by default so a fresh retrofit is not failed on your own folders; a business workspace sets fail.",
+    "unrouted_folder": "warn"
   },
   "frontmatter": {
     "required_keys": ["name", "description"],

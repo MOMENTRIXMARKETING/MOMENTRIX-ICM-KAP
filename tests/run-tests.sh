@@ -2978,6 +2978,431 @@ done
 
 # ---------------------------------------------------------------- the tally --
 
+# ------------------------------------------------- one front door (phase 0) --
+# Any agent, on any harness, walks in one door and leaves a handoff. The
+# install writes the pointers and STATE.md, the check fails an adapter that
+# grew rules, warns on a stale handoff or a passed review_by, and the exit
+# gate fails a branch that changed files and never closed.
+
+printf '\n%s\n' '-- one front door --'
+
+FD=$(fixture "front door")
+run "$SCRIPTS/icm-plan.sh" --quiet "$FD"
+run "$SCRIPTS/icm-apply.sh" "$FD"
+for FD_A in AGENTS.md GEMINI.md .cursorrules .github/copilot-instructions.md; do
+    assert_file "a fresh install writes the $FD_A adapter" "$FD/$FD_A"
+    run grep -c 'Session Close' "$FD/$FD_A"
+    assert_out "$FD_A points at the Session Close" "1"
+done
+assert_file "a fresh install writes STATE.md" "$FD/STATE.md"
+assert_file "a fresh install writes the goal contract" "$FD/GOAL.md"
+run grep -c '^| Irreversible \|^| Anchor breach \|^| Two strikes \|^| Target doubt \|^| Scope fork ' "$FD/GOAL.md"
+assert_out "the goal contract lists the five calls to the owner" "5"
+run grep -F "Call the owner only on a call it lists" "$FD/CONTEXT.md"
+assert_rc "Session Start tells the agent to run to done and not stop to ask" 0
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a goal with no done line is said, not failed" "GOAL.md holds no done line yet"
+printf '| 1 | the till balances every night | FLOOR | the till report |\n' > "$FD/goal.row"
+awk -v f="$FD/goal.row" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { while ((getline l < f) > 0) print l; done = 1 }' "$FD/GOAL.md" > "$FD/GOAL.tmp" && mv "$FD/GOAL.tmp" "$FD/GOAL.md"
+rm -f "$FD/goal.row"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a done line is counted" "GOAL.md holds 1 done line(s)"
+sed 's/^## Calls$/## Phone/' "$FD/GOAL.md" > "$FD/GOAL.tmp" && mv "$FD/GOAL.tmp" "$FD/GOAL.bak" && cp "$FD/GOAL.md" "$FD/GOAL.keep" && mv "$FD/GOAL.bak" "$FD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a goal with no Calls section fails" "GOAL.md is missing a required section: ## Calls"
+mv "$FD/GOAL.keep" "$FD/GOAL.md"
+run grep -c 'STATE.md' "$FD/CONTEXT.md"
+assert_out "the installed CONTEXT.md names STATE.md at start and close" "2"
+run "$SCRIPTS/icm-check.sh" "$FD"
+assert_rc "a fresh install with adapters and STATE.md checks clean" 0
+assert_out "a fresh install raises no warning" "warn 0   FAIL 0"
+
+{ cat "$FD/AGENTS.md"; i=0; while [ "$i" -lt 12 ]; do printf 'Rule %s: always do the thing this adapter should never be telling you to do.\n' "$i"; i=$((i + 1)); done; } > "$FD/AGENTS.tmp"
+mv "$FD/AGENTS.tmp" "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "an adapter that grew rules fails the check" 1
+assert_out "the grown adapter is named with the ceiling" "adapter ceiling: it holds rules"
+
+printf 'Read IDENTITY.md, then CONTEXT.md.\n' > "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "an adapter that skips the Session Close fails the check" 1
+assert_out "the missing exit pointer is named" "AGENTS.md skips the Session Close pointer"
+
+printf 'Read IDENTITY.md first, then CONTEXT.md. Before your last reply, run the Session Close in CONTEXT.md.\n' > "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "a two line pointer adapter passes" 0
+
+printf '| 2026-03-02 | Use | icm-log | skills/icm-log/SKILL.md | a task | ok | 0 |\n' >> "$FD/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_rc "a stale handoff warns, it does not fail" 0
+assert_out "a ledger line with no STATE date is called out" "STATE.md carries no Updated date"
+sed 's/^- Updated: .*/- Updated: 2026-03-01/' "$FD/STATE.md" > "$FD/STATE.tmp" && mv "$FD/STATE.tmp" "$FD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a STATE.md older than the ledger is stale" "STATE.md was updated 2026-03-01, the ledger's newest line is 2026-03-02: the handoff is stale"
+sed 's/^- Updated: .*/- Updated: 2026-03-02/' "$FD/STATE.md" > "$FD/STATE.tmp" && mv "$FD/STATE.tmp" "$FD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a STATE.md as new as the ledger is ok" "ok   STATE.md (2026-03-02) is as new as the ledger (2026-03-02)"
+assert_out "an up to date handoff raises no warning" "warn 0   FAIL 0"
+
+mkdir -p "$FD/notes"
+printf -- '---\nname: old fact\nlast_verified: 2020-01-01\nreview_by: 2020-06-01\n---\n\nAn old fact.\n' > "$FD/notes/old fact.md"
+printf -- '---\nname: live fact\nreview_by: 2999-01-01\n---\n\nA live fact.\n' > "$FD/notes/live.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a file past its review_by date warns" "warn notes/old fact.md passed its review_by date (2020-06-01)"
+assert_not_out "a file inside its review_by date does not warn" "notes/live.md passed"
+
+if command -v git >/dev/null 2>&1; then
+    EG=$(fixture "exit gate")
+    (
+        cd "$EG" || exit 1
+        git init -q . && git config user.email t@example.invalid && git config user.name t
+        git config commit.gpgsign false
+        mkdir _log && printf '# LOOP LEDGER\n\n## Lines\n' > _log/LOOP-LEDGER.md
+        printf 'one\n' > work.md
+        git add -A && git commit -q -m base && git branch base
+        printf 'two\n' >> work.md && git commit -q -am work
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate fails a change with no ledger line" 1
+    assert_out "the unclosed change is named" "FAIL 1 file(s) changed since base and nothing was added"
+    (
+        cd "$EG" || exit 1
+        printf '| 2026-03-02 | Use | x | y | z | ok | 0 |\n' >> _log/LOOP-LEDGER.md
+        git commit -q -am close
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate passes once the ledger line is added" 0
+    (
+        cd "$EG" || exit 1
+        git checkout -q -b closes base
+        printf 'three\n' >> work.md
+        mkdir -p _log/closes && printf '| 2026-03-03 | Use | x | y | z | ok | 0 |\n' > _log/closes/2026-03-03-bot-work.md
+        git add -A && git commit -q -m both
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate accepts a close file in place of a ledger append" 0
+    run "$SCRIPTS/icm-exit-gate.sh" closes "$EG"
+    assert_rc "the exit gate passes when nothing changed" 0
+    run "$SCRIPTS/icm-exit-gate.sh" no-such-ref "$EG"
+    assert_rc "the exit gate exits 2 on a base ref that does not resolve" 2
+else
+    printf 'note no git here, the exit gate tests were skipped\n'
+fi
+
+# The routing graph is closed. A folder a Routing row sends an agent into
+# holds a job card; a job card is routed to; a top-level folder nothing routes
+# to warns, or fails when routes.unrouted_folder says fail.
+RG=$(fixture "closed graph")
+run "$SCRIPTS/icm-plan.sh" --quiet "$RG"
+run "$SCRIPTS/icm-apply.sh" "$RG"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a fresh install has a closed routing graph" 0
+assert_out "the closed graph is reported" "the routing graph is closed"
+
+mkdir -p "$RG/invoicing" "$RG/quoting" "$RG/_scratch" "$RG/loose folder"
+printf 'x\n' > "$RG/loose folder/note.md"
+RG_ROW='| Send an invoice | `invoicing/` | - | NEXT |'
+awk -v row="$RG_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$RG/CONTEXT.md" > "$RG/CONTEXT.tmp" && mv "$RG/CONTEXT.tmp" "$RG/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a routed folder with no job card fails" 1
+assert_out "the cardless folder is named" "CONTEXT.md sends an agent into invoicing/, a folder with no job card"
+assert_out "a top-level folder nothing routes to warns" "warn loose folder/ is on disk and no CONTEXT.md routes to it"
+assert_not_out "a folder that starts with an underscore is plumbing" "_scratch"
+
+printf '# invoicing\n\n## Purpose\n\nSend it.\n\n## Inputs\n\n- none\n\n## Process\n\n1. Send.\n\n## Outputs\n\n- an invoice\n\n## Routing\n\n| When | Go to |\n|---|---|\n| Not this | `../CONTEXT.md` |\n' > "$RG/invoicing/CONTEXT.md"
+cp "$RG/invoicing/CONTEXT.md" "$RG/quoting/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a job card nothing routes to fails" 1
+assert_out "the unrouted job card is named" "quoting/CONTEXT.md is a job card nothing routes to"
+assert_not_out "a routed job card is not called unrouted" "invoicing/CONTEXT.md is a job card nothing routes to"
+
+RG_ROW='| Price a job | `quoting/CONTEXT.md` | - | NEXT |'
+awk -v row="$RG_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$RG/CONTEXT.md" > "$RG/CONTEXT.tmp" && mv "$RG/CONTEXT.tmp" "$RG/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "with both cards routed only the loose folder is left, a warning" 0
+sed 's/"unrouted_folder": "warn"/"unrouted_folder": "fail"/' "$ROOT/icm.defaults.json" > "$RG/icm.defaults.json"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "routes.unrouted_folder fail turns the loose folder into a failure" 1
+assert_out "the loose folder is named as a failure" "FAIL loose folder/ is on disk and no CONTEXT.md routes to it"
+rm -rf "$RG/loose folder"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "with the loose folder gone the graph is closed again" 0
+
+# Skill placement. Who uses a skill decides where it lives.
+SP=$(fixture "skill placement")
+run "$SCRIPTS/icm-plan.sh" --quiet "$SP"
+run "$SCRIPTS/icm-apply.sh" "$SP"
+sp_card() {
+    # sp_card <dept> <extra routing row or empty>
+    mkdir -p "$SP/$1"
+    {
+        printf '# %s\n\n## Purpose\n\nDo it.\n\n## Inputs\n\n- none\n\n## Process\n\n1. Work.\n\n## Outputs\n\n- a result\n\n## Routing\n\n| When | Go to |\n|---|---|\n| Not this | `../CONTEXT.md` |\n' "$1"
+        [ -z "$2" ] || printf '%s\n' "$2"
+    } > "$SP/$1/CONTEXT.md"
+    SP_ROW=$(printf '| Work in %s | `%s/CONTEXT.md` | - | NEXT |' "$1" "$1")
+    grep -q -F "$SP_ROW" "$SP/CONTEXT.md" || {
+        awk -v row="$SP_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$SP/CONTEXT.md" > "$SP/CONTEXT.tmp" && mv "$SP/CONTEXT.tmp" "$SP/CONTEXT.md"
+    }
+}
+sp_skill() {
+    mkdir -p "$SP/$1"
+    printf -- '---\nname: %s\ndescription: "This skill should be used when the user asks to do the thing."\n---\n\nDo the thing.\n' "$(basename "$1")" > "$SP/$1/SKILL.md"
+}
+sp_card invoicing '| Send one | `skills/send-invoice/SKILL.md` |'
+sp_card marketing ''
+sp_skill invoicing/skills/send-invoice
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department skill listed on its own job card passes" 0
+assert_out "skill placement is reported" "skill placement holds: 1 department skill(s)"
+
+sp_skill invoicing/skills/chase-debt
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department skill no job card lists fails" 1
+assert_out "the unlisted skill is named" "invoicing/skills/chase-debt is on disk and no job card in invoicing/ names it"
+rm -rf "$SP/invoicing/skills/chase-debt"
+
+sp_card marketing '| Bill a sponsor | `../invoicing/skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a department using another department's skill fails" 1
+assert_out "the borrowed skill is sent to the root" "marketing/CONTEXT.md uses invoicing/skills/send-invoice, a skill that belongs to invoicing/"
+
+rm -rf "$SP/invoicing/skills"
+sp_skill skills/send-invoice
+sp_card invoicing '| Send one | `../skills/send-invoice/SKILL.md` |'
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a root skill two departments use passes" 0
+
+sp_card marketing ''
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "a root skill only one department uses fails" 1
+assert_out "the single user root skill is sent into the department" "skills/send-invoice is a root skill only invoicing/ uses"
+
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |'
+sp_skill marketing/skills/send-invoice
+sp_card marketing '| Bill a sponsor | `../skills/send-invoice/SKILL.md` |
+| Local copy | `skills/send-invoice/SKILL.md` |'
+run "$SCRIPTS/icm-check.sh" --routes "$SP"
+assert_rc "one skill name in two places fails" 1
+assert_out "the duplicate name is listed with both places" "the skill name send-invoice exists in more than one place"
+
+# The auto patch. The forge may change a skill with no approval, and only a
+# skill. Every AP- patched line is fenced and undoable, a workspace can turn
+# the grant off, and a miss after an auto patch gives the verdict revert.
+AP=$(fixture "auto patch")
+run "$SCRIPTS/icm-plan.sh" --quiet "$AP"
+run "$SCRIPTS/icm-apply.sh" "$AP"
+mkdir -p "$AP/skills/send-invoice" "$AP/_log/skill-versions"
+printf -- '---\nname: send-invoice\ndescription: "This skill should be used when the user asks to send an invoice."\n---\n\nSend it.\n' > "$AP/skills/send-invoice/SKILL.md"
+cp "$AP/_log/LOOP-LEDGER.md" "$WORK/ap.ledger"
+printf '| 2026-03-02 | Patched | skills/send-invoice/SKILL.md | AP-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch with no saved version fails" 1
+assert_out "the missing undo copy is named" "auto patch AP-2026-03-02-01 has no saved prior version"
+printf 'old body\n' > "$AP/_log/skill-versions/AP-2026-03-02-01.prev"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_out "an auto patch on a skill with its undo copy passes" "all 1 auto patch(es) stayed inside the fence and can be undone"
+
+printf '| 2026-03-02 | Patched | _config/voice.md | AP-2026-03-02-02 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+printf 'old\n' > "$AP/_log/skill-versions/AP-2026-03-02-02.prev"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch on a rule book fails" 1
+assert_out "the rule book edit is named as outside the fence" "auto patch AP-2026-03-02-02 changed _config/voice.md, which is outside the fence"
+
+cp "$WORK/ap.ledger" "$AP/_log/LOOP-LEDGER.md"
+printf '| 2026-03-02 | Patched | skills/send-invoice/SKILL.md | AP-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+sed 's/"enabled": true/"enabled": false/' "$ROOT/icm.defaults.json" > "$AP/icm.defaults.json"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch fails where the grant is turned off" 1
+assert_out "the turned off grant is named" "forge.auto_patch.enabled is not true"
+rm -f "$AP/icm.defaults.json"
+
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "no index row carries the revert verdict yet" "0"
+printf '| 2026-03-04 | Miss | 2 | skills/send-invoice/SKILL.md | the new wording sent the invoice to the wrong contact | none yet |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "a miss dated after an auto patch gives the verdict revert" "1"
+printf '| 2026-03-05 | Patched | skills/send-invoice/SKILL.md | RV-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "the revert line clears the verdict" "0"
+
+# --- the business interview: the answers decide the folders -------------------
+# Nothing in the toolkit knows what a business does. A bakery does not quote and
+# a builder does not bake; each gets the rows on its own answer sheet.
+biz_build() {
+    run "$SCRIPTS/icm-business.sh" "$1"
+    assert_rc "$2: the answer sheet builds" 0
+    run "$SCRIPTS/icm-plan.sh" --quiet "$1"
+    run "$SCRIPTS/icm-apply.sh" "$1"
+    assert_rc "$2: apply runs around the function folders" 0
+    run "$SCRIPTS/icm-check.sh" "$1"
+    assert_rc "$2: the full check exits clean" 0
+    assert_out "$2: the full check has no FAIL" "FAIL 0"
+    run "$SCRIPTS/icm-check.sh" --routes "$1"
+    assert_out "$2: the routing graph is closed" "the routing graph is closed"
+}
+
+BK=$(fixture "the bakery")
+cat > "$BK/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE Bakery - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `baking/` | Bake the day's bread | 4am every trading day | head baker | loaves wasted |
+| `counter-sales/` | Sell over the counter | a customer walks in | shop staff | daily takings |
+| `wholesale/orders/` | Take cafe orders | an order arrives | owner | orders filled on time |
+| `wholesale/accounts/` | Bill the cafes and chase them | Friday | owner | days to get paid |
+BIZ_EOF
+biz_build "$BK" "bakery"
+assert_file "bakery: a function gets its job card" "$BK/baking/CONTEXT.md"
+assert_file "bakery: a function gets its procedure" "$BK/counter-sales/SOP.md"
+assert_file "bakery: a department gets its own card" "$BK/wholesale/CONTEXT.md"
+assert_file "bakery: a function sits one folder inside its department" "$BK/wholesale/accounts/SOP.md"
+assert_nofile "bakery: no quoting folder, a bakery does not quote" "$BK/quoting/CONTEXT.md"
+run grep -c "accounts/" "$BK/IDENTITY.md"
+assert_out "bakery: the map names the functions inside a department" "1"
+run grep -F "BUSINESS.md" "$BK/CONTEXT.md"
+assert_out "bakery: the root routes to the business index" "Running a function of the business"
+
+BD=$(fixture "the builder")
+cat > "$BD/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE Builder - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `leads/` | Answer every enquiry | an enquiry arrives | office | minutes to first reply |
+| `quoting/` | Price the job and send the quote | a site visit is done | estimator | quotes won |
+| `scheduling/` | Book crews and materials | a quote is accepted | supervisor | jobs started on the day promised |
+| `invoicing/` | Bill each stage and chase it | a stage is signed off | office | days to get paid |
+BIZ_EOF
+biz_build "$BD" "builder"
+assert_file "builder: quoting exists because the builder listed it" "$BD/quoting/SOP.md"
+assert_nofile "builder: no baking folder" "$BD/baking/CONTEXT.md"
+run grep -F "Call the owner only on a call the root" "$BD/quoting/SOP.md"
+assert_rc "builder: a procedure sends the agent to the goal's calls, not to approval" 0
+run grep -F "quotes won" "$BD/quoting/SOP.md"
+assert_rc "builder: the procedure carries the number the function is judged on" 0
+
+# The business index is held to its word.
+assert_file "builder: the scorecard is written" "$BD/SCORECARD.md"
+run grep -c '^| `' "$BD/SCORECARD.md"
+assert_out "builder: one scorecard row per function" "4"
+cat >> "$BD/BUSINESS.md" <<'BIZ_EOF'
+
+## Connections
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| EXAMPLE accounts package | invoices and payments | `invoicing` | connected |
+| EXAMPLE calendar | crew bookings | `scheduling`, `leads` | connected |
+
+## Roles
+
+| Role | Who | Functions |
+|---|---|---|
+| office | EXAMPLE agent | `leads`, `invoicing` |
+| estimator | EXAMPLE person | `quoting` |
+| supervisor | EXAMPLE person | `scheduling` |
+BIZ_EOF
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_rc "builder: connections and roles that agree with the functions pass" 0
+assert_out "builder: the index is reported as holding" "the business index holds: 4 function(s) built"
+cp "$BD/BUSINESS.md" "$BD/BUSINESS.keep"
+printf '| EXAMPLE till | card payments | `counter-sales` | connected |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /EXAMPLE calendar/ { while ((getline l < f) > 0) print l }' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_rc "a connection to a function nobody listed fails" 1
+assert_out "the stray connection is named" "the connection EXAMPLE till names the function counter-sales"
+sed '/^| estimator | EXAMPLE person/d' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_out "an owner with no role row fails" "the owner estimator runs a function and is not a row in Roles"
+cp "$BD/BUSINESS.keep" "$BD/BUSINESS.md"
+printf '| `warranty/` | Fix what comes back | a customer reports a defect | supervisor | days to close |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /^\| `invoicing\/` / { while ((getline l < f) > 0) print l }' "$BD/BUSINESS.keep" > "$BD/BUSINESS.md"
+run "$SCRIPTS/icm-check.sh" --routes "$BD"
+assert_out "a listed function that is not built fails" "lists the function warranty and it is not built"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_out "a second run builds the new function" "ok   created  warranty/SOP.md"
+assert_out "a second run appends the scorecard row" "ok   scorecard row added for warranty"
+assert_out "a second run adds the new folder to the map" "IDENTITY.md map: the new folders were added"
+assert_not_out "a procedure's text is never run as a command" "not found"
+run grep -c 'GOAL.md' "$BD/warranty/SOP.md"
+assert_out "the procedure names the goal contract" "1"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_not_out "a third run leaves the map alone" "IDENTITY.md map"
+run grep -c '^| `' "$BD/SCORECARD.md"
+assert_out "the scorecard grew by one row, nothing rewritten" "5"
+rm -f "$BD/row.tmp" "$BD/BUSINESS.keep"
+run "$SCRIPTS/icm-plan.sh" --quiet "$BD"
+run "$SCRIPTS/icm-apply.sh" "$BD"
+run "$SCRIPTS/icm-check.sh" "$BD"
+assert_out "builder: the grown business still checks clean" "FAIL 0"
+
+# A standing approval is a yes with an end date.
+printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
+awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a live standing approval is reported" "standing approval runs to 2099-01-01: send a payment reminder"
+sed 's/| 2099-01-01 |$/| 2020-02-01 |/' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "an ended standing approval is a call again" "a standing approval ended on 2020-02-01 and is a call to the owner again"
+sed 's/| 2020-02-01 |$/| when it feels right |/' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_rc "a standing approval with no end date fails" 1
+assert_out "the dateless approval is named" "a standing approval has no end date"
+sed '/send a payment reminder/d' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
+rm -f "$BD/row.tmp"
+
+printf 'edited by hand\n' > "$BD/quoting/SOP.md"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_out "a second run keeps what is there" "note kept     quoting/SOP.md"
+run cat "$BD/quoting/SOP.md"
+assert_out "a second run never rewrites a procedure" "edited by hand"
+
+BX=$(fixture "bad rows")
+cat > "$BX/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `a/b/c/` | too deep | - | - | - |
+| `01-sales/` | a number in front | - | - | - |
+| `skills/` | a reserved name | - | - | - |
+| `fine/` | fine | - | - | - |
+BIZ_EOF
+run "$SCRIPTS/icm-business.sh" "$BX"
+assert_rc "a refused row fails the run" 1
+assert_out "three folders deep is refused" "a/b/c is more than two folders deep"
+assert_out "a number in front is refused" "01-sales is not a usable folder name"
+assert_out "a reserved name is refused" "skills is not a usable folder name"
+assert_file "the good row is still built" "$BX/fine/CONTEXT.md"
+BN=$(fixture "no sheet")
+run "$SCRIPTS/icm-business.sh" "$BN"
+assert_rc "no answer sheet is a usage error" 2
+run "$SCRIPTS/icm-business.sh" --dry-run "$BX"
+assert_out "a dry run writes nothing new" "note kept     fine/SOP.md"
+
+# A skill one department alone uses carries the same frontmatter as a root one.
+mkdir -p "$BD/quoting/skills/price-job"
+printf 'no frontmatter here\n' > "$BD/quoting/skills/price-job/SKILL.md"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$BD"
+assert_rc "a department skill with no frontmatter fails" 1
+assert_out "the department skill is named by its path" "quoting/skills/price-job/SKILL.md does not open with frontmatter"
+
+# The pattern is built from halves so this file does not match itself.
+PP_PAT="drop""box|mac""book|man""nion"
+run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"
+assert_rc "no personal path, machine name or owner name is left in the repo" 1
+
 printf '\n%s\n' '-- summary --'
 printf 'PASS %s / FAIL %s\n' "$PASSN" "$FAILN"
 

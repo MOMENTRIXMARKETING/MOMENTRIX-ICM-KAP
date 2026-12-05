@@ -67,7 +67,7 @@ If no argument was given, default to `quick` and say so.
 
 ## Step 2: The setup interview
 
-Ask every applicable question in one pass. Accept brief answers. Derive what you can from the disk instead of asking twice. `$ICM_HOME/interview-templates/questionnaire.md.tmpl` is the long form if the user wants to fill it in themselves.
+Ask every applicable question in one pass. Accept brief answers. Derive what you can from the disk instead of asking twice. `$ICM_HOME/interview-templates/questionnaire.md.tmpl` is the long form if the user wants to fill it in themselves. For a workspace that runs a business, fill `$ICM_HOME/interview-templates/BUSINESS.md.tmpl` from the five questions, one row per function the owner names, save it as `BUSINESS.md` at the root, and run `sh "$ICM_HOME/scripts/icm-business.sh" .` to build the function folders. Never add a function the owner did not name.
 
 **Required**
 
@@ -82,7 +82,7 @@ Ask every applicable question in one pass. Accept brief answers. Derive what you
 
 7. **What voice do outputs use?** Default: match the existing content in the repo.
 8. **Are there existing conventions, glossary or style files?** If yes, the rule book re-exports them. It does not copy them.
-9. **Do you want model adapters?** `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`. Default: none. `IDENTITY.md` works without any of them.
+9. **Do you want model adapters?** `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`. Default: all but `.windsurfrules`, plus `.github/copilot-instructions.md`. Each is a two line pointer, so an agent on any harness finds the front door. Say no only if the user asks.
 10. **Confirm the archetype.** Quick, full or wiki, per the table above.
 11. **Does a pipeline need `00-intake`?** Add it only when intake and preflight need a reserved first card. Name its external `@NAME` inputs and declared Outputs. Default: no intake card when there is no external boundary.
 12. **Which tools and skills does each Orchestra card require?** Record exact actual version strings for the card declarations, never ranges. Default: `None` only when there are genuinely no declarations.
@@ -162,7 +162,7 @@ The wiki archetype carries the grounding invariant: every load-bearing fact in a
 
 ### Model adapters
 
-Only if answer 9 asked for them. **An adapter is an alias, never a copy.** Copying `IDENTITY.md` into an adapter fails `icm-check.sh --adapters` twice: once for the missing alias marker and once for body duplication.
+On by default; skip only if answer 9 said no. **An adapter is an alias, never a copy.** Copying `IDENTITY.md` into an adapter fails `icm-check.sh --adapters` twice: once for the missing alias marker and once for body duplication.
 
 `CLAUDE.md` takes the strict form. It carries the two references inside the icm markers and nothing else:
 
@@ -172,13 +172,13 @@ Only if answer 9 asked for them. **An adapter is an alias, never a copy.** Copyi
 @IDENTITY.md
 @CONTEXT.md
 
-Read IDENTITY.md first, then CONTEXT.md, then the job card in the folder you are working in. Nothing else loads by default. Before your last reply, run the Session Close in CONTEXT.md.
+Read IDENTITY.md first, then CONTEXT.md, then STATE.md, then the job card in the folder you are working in. Nothing else loads by default. Before your last reply, run the Session Close in CONTEXT.md.
 <!-- icm:end -->
 ```
 
 That block is the one `icm_body_claude_block` in `scripts/icm_lib.sh` writes; copy it from there, not from here, if the two ever differ. The last sentence is the write-back obligation, and the root `CONTEXT.md` you scaffold from `interview-templates/CONTEXT.root.md.tmpl` carries the matching `## Session Close` section, which `icm-check.sh --sections` requires.
 
-`AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.windsurfrules` take the loose form: the checker only requires that they mention `IDENTITY.md` somewhere. One sentence pointing the reader at `IDENTITY.md` and then at `CONTEXT.md` is enough, and it is the whole file. Never paste the body of `IDENTITY.md` into any of them; a second source of truth is exactly the failure the layer 0 file exists to prevent.
+`AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules` and `.github/copilot-instructions.md` take the pointer form, the body `icm_body_adapter` in `scripts/icm_lib.sh` writes: read `IDENTITY.md`, then `CONTEXT.md`, then `STATE.md`, then the job card, and run the Session Close before the last reply. That is the whole file. The checker fails an adapter that never mentions `IDENTITY.md`, skips the Session Close, or grows past `adapters.ceiling_chars` in `icm.defaults.json`. Also write `STATE.md` at the root with the five sections `required_sections` names for it. Never paste the body of `IDENTITY.md` into any of them; a second source of truth is exactly the failure the layer 0 file exists to prevent.
 
 ## Step 5: Clear the placeholders
 
@@ -282,7 +282,7 @@ Per `$ICM_HOME/spec/authority-model.md`. Know which half of this list you are al
 | Frontmatter keys | `frontmatter` | For each `skills/<name>/SKILL.md`: required keys present and non-empty, no banned key, `name` equals the directory name |
 | Required sections | `sections` | `IDENTITY.md`, the root `CONTEXT.md` and every other `CONTEXT.md` carry the headings listed for their kind under `required_sections` |
 | Character budgets | `budgets` | `IDENTITY.md`, both kinds of `CONTEXT.md`, every `_config/*.md`, and every wiki article, against the ceilings in `icm.defaults.json` |
-| Adapter shape | `adapters` | `CLAUDE.md` contains `@IDENTITY.md` and is not a copy of the `IDENTITY.md` body; the four loose adapters are warned about if they exist and never mention `IDENTITY.md` |
+| Adapter shape | `adapters` | `CLAUDE.md` contains `@IDENTITY.md` and is not a copy of the `IDENTITY.md` body; every other adapter that exists is a pointer naming `IDENTITY.md` and the Session Close, under the adapter ceiling |
 | Workspace map drift | `drift` | Every top-level entry on disk, and every job card folder, appears in the fenced map in `IDENTITY.md` |
 | Routing targets | `routes` | Inside files named `CONTEXT.md` only, every path-shaped token resolves on disk |
 | Relative links | `links` | Every `.md` under the target: every markdown link target that is not `http`, `mailto` or a bare anchor resolves on disk |

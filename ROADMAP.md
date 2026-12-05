@@ -1,0 +1,39 @@
+# Roadmap
+
+What is built, what is left, in the order it ships. One pull request per row. A row is done when its gate passes, not when its files exist.
+
+## Done
+
+| Row | What shipped | Gate that passed |
+|---|---|---|
+| Phase 0, front door | Adapters default on and strict, `STATE.md`, Session Close step 0, the state and `review_by` checks, the exit gate in CI, personal paths gone | harness green bar the three root-only cases in `docs/audit/baseline.md`, self check 0 FAIL, the personal path grep returns nothing |
+| Business interview | `BUSINESS.md` answer sheet and `scripts/icm-business.sh`: the rows decide the folders, no fixed list; flat, a department then a function at most; skills checked where they live | a bakery and a builder built from their own sheets in the harness, both full checks 0 FAIL |
+| Business index held | Connections and roles in `BUSINESS.md`, `SCORECARD.md`, standing approvals with end dates in `GOAL.md` | stray connection, ownerless function, unbuilt function, missing scorecard row and dateless approval each caught in the harness |
+| Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
+
+## Next, in order
+
+| Row | Scope | Gate | Why it is not in the first pull request |
+|---|---|---|---|
+| One ledger | Typed lines (task, call, miss, use, patched, ingest, decision) in one ledger. `wiki/log.md` and folder learning logs become generated views | `icm-loop.sh` reads every type; no hand written second log passes the check | Changes the ledger shape every installed workspace already holds. Needs a migration and a human yes on the shape |
+| One naming system | No numeric folder prefixes; order moves to a table | Orchestra derives order from the table; every example renamed and green | `spec/CONVENTIONS.md` makes the prefix the stage order today. That is a rule book, and only a human edits a rule book |
+| Forget and consolidate | Superseded facts archived with a pointer; closed ledger lines roll up; a consolidate mode in the forge that only restates cited lines | A planted contradiction becomes a proposal, no new fact appears | Builds on the one ledger row |
+| Secrets | A secrets block in `icm.defaults.json`, a failing scan with an allowlist, a pre-commit installer | A planted key fails the check | Next after the ledger; `.gitignore` already covers the file patterns |
+| Contract cleanup | Every open BUILD item in `spec/CLI-CONTRACT.md` built or moved here; the library split into modules; version 1.1.0 | The harness proves behaviour did not change | About thirty open items, each its own commit |
+| Example depth | Full raw and wiki layers with citations in every example | Every example passes `scripts/check_evidence.py` | Content work, no code risk |
+| Business layer | A worked business example that walks one money loop from first contact to payment; industry packs as optional examples | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
+| Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix and the decisions queue | Skill lint passes; a planted huge decision queues with a default | Depends on the business layer |
+| Adoption | A rewritten front page, an init command, a docs site, contributor files | A stranger finishes the quickstart inside ten minutes from a clean clone | Written last, so it describes what exists |
+| Self running | Runnable SOP headers, an event spine, replay, closed loop scorecards, an audit trail | A dry run works on three SOPs; replay of the example month passes | Depends on everything above |
+| Release 2.0.0 | Tag, notes | Every pull request merged and green | Last |
+
+## Open questions for a human
+
+1. Pull requests 1, 19 and 21 are open and overlap this roadmap. Merge, rebase or close each.
+2. The ledger shape change: migrate installed workspaces in place, or read both shapes for one release.
+3. Numeric prefixes: confirm the rule book change before any folder is renamed.
+
+## What will not be built
+
+- A second learning command. The loop, the log and the forge already are the learning loop.
+- Real client, staff, price or email data in any example. Invented data only, labelled EXAMPLE.

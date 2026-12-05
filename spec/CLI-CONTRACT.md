@@ -196,10 +196,10 @@ Report only. Never writes inside the target. **KEEP.** This includes every Orche
 | `self` | `--self` | `sh -n`, the bashism sweep, defaults parse, banned frontmatter keys |
 | `frontmatter` | `--frontmatter` | `skills/<name>/SKILL.md` keys and name-equals-dirname |
 | `budgets` | `--budgets` | legacy character and line ceilings plus ordered `path_budgets` rules from `icm.defaults.json`; first path match wins |
-| `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it |
-| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree |
+| `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it. Every file in `adapters.files` that exists mentions `IDENTITY.md` and the Session Close and stays under `adapters.ceiling_chars`, else FAIL. No such file at all is a WARN |
+| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `GOAL.md`, when present, has its required sections and its done lines are counted (none is a note), and every row under Standing approvals carries an end date in its last column (none is a FAIL, a passed one a WARN); `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), and no file's `review_by` frontmatter date has passed (WARN). Every patched line whose id starts `AP-` names a `SKILL.md` under a skills folder and has `<id>.prev` under `forge.auto_patch.versions`, else FAIL; any `AP-` line is a FAIL when `forge.auto_patch.enabled` is not `true` |
 | `sections` | `--sections` | required sections from `icm.defaults.json` |
-| `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note |
+| `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note. Then the graph is closed: a folder a Routing row names holds a `CONTEXT.md`, `IDENTITY.md` or `index.md`, else FAIL; a job card no other `CONTEXT.md` in its workspace names is a FAIL; a top-level folder with no route is a WARN, or a FAIL when `routes.unrouted_folder` is `fail`. Names that start with `_` or `.` are plumbing and exempt. Then skill placement: a `SKILL.md` under `<dept>/skills/` is named on a job card inside that department and on none outside it, a root skill that exactly one department's cards name is a FAIL, and one skill name in two places is a FAIL |
 | `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail |
 | `fences` | `--fences` | markdown code fences balanced |
 | `placeholders` | `--placeholders` | no unfilled double-brace placeholder survives in live prose |
@@ -451,6 +451,40 @@ inside the success branches, and relabel the block: `git clean` is not verificat
 keep it, or delete it by hand and rerun to close the run.` The current message says "rerun
 after you decide" without naming a decision, and rerunning changes nothing.
 
+### 3.5a `icm-exit-gate.sh`
+
+```
+usage: icm-exit-gate.sh <base-ref> [target-dir]
+```
+
+Report only. Needs git. Fails, exit 1, when the commits since the base ref change files under
+the target and add no line to `log.ledger` and no file under `log.closes`. Exit 0 when the close
+is on record or nothing changed, 2 on usage or environment. CI runs it on every pull request.
+
+### 3.5b `icm-business.sh`
+
+```
+usage: icm-business.sh [--dry-run] [target-dir]
+```
+
+Reads the `## Functions` table in `BUSINESS.md` at the target and creates, for every row, the
+function folder with a job card and a `SOP.md`. A row written as a department then a function
+also gets a department card. The toolkit holds no list of functions: the rows are the list. It
+creates only; a file that exists is kept and reported `note kept`. A row more than two folders
+deep, or with a folder name that is not lowercase letters, digits and dashes starting with a
+letter, is refused. Exit 0 built or nothing to build, 1 a row was refused, 2 usage or no
+`BUSINESS.md`. Run it before `icm-plan.sh`, so the map and the root route to `BUSINESS.md` are
+written around the folders it made. `BUSINESS.md` is a router: the routes check reads its
+Functions table the way it reads a Routing section. Where `IDENTITY.md` exists it adds the new
+folders to the fenced workspace map, moves no other byte, and keeps the old copy under
+`.icm/map-backup`: a folder on disk and missing from the map is a mechanical fix under
+`spec/authority-model.md`. It also writes `SCORECARD.md`, one row per
+function, and on a later run appends the rows that are missing and rewrites nothing. The routes
+check then holds the index to its word: a listed function with no job card or `SOP.md` fails, a
+row under `## Connections` or `## Roles` naming a function the Functions table does not list
+fails, an Owner with no row in Roles fails when Roles exists, and a function with no scorecard
+row fails when `SCORECARD.md` exists.
+
 ### 3.6 `icm-loop.sh`
 
 ```
@@ -489,7 +523,7 @@ requests: two pull requests that append to one ledger file both change its last 
 second one conflicts, and two that each add their own file never touch the same path. A
 workspace with no such folder reads exactly as it did before.
 
-**The verdict words. This is the complete list. There are no others.** `rewrite`, `hole`,
+**The verdict words. This is the complete list. There are no others.** `revert`, `rewrite`, `hole`,
 `ghost`, `uncovered`, `archive`, `check-write-back`, `unlogged`, `ok`. Each is a count over the
 ledger against a threshold in the `loop` section of `icm.defaults.json`, and the index it
 writes states the count next to the word. Prose never restates the thresholds as literals.
@@ -803,6 +837,12 @@ The archetype names match `skills/icm-scaffold/SKILL.md` exactly. There are thre
 |---|---|---|---|---|
 | `IDENTITY.md` | create | yes | yes | yes |
 | `CONTEXT.md` | create | yes | yes | yes |
+| `STATE.md` | create | yes | yes | yes |
+| `GOAL.md` | create | yes | yes | yes |
+| `AGENTS.md` | create | yes | yes | yes |
+| `GEMINI.md` | create | yes | yes | yes |
+| `.cursorrules` | create | yes | yes | yes |
+| `.github/copilot-instructions.md` | create | yes | yes | yes |
 | `_config/conventions.md` | create | yes | yes | yes |
 | `_config/glossary.md` | create | yes | yes | yes |
 | `_config/voice.md` | create | yes | yes | yes |
@@ -1224,9 +1264,10 @@ back.
 the adapter file. `icm-check.sh --adapters` fails exactly that shape twice, in a skill whose
 frontmatter promises it refuses to report success while the check fails. Rewrite the rule to
 match `icm_body_claude_block`: `CLAUDE.md` is an alias, not a copy. It carries `@IDENTITY.md`
-and `@CONTEXT.md` inside the icm markers and nothing else. The looser adapters, `AGENTS.md`,
-`GEMINI.md`, `.cursorrules` and `.windsurfrules`, need only mention `IDENTITY.md`; say which
-form each takes.
+and `@CONTEXT.md` inside the icm markers and nothing else. Every other adapter is the pointer
+`icm_body_adapter` writes: it names `IDENTITY.md`, `CONTEXT.md`, `STATE.md` and the Session
+Close, holds no rule, and is installed by default. The check fails one that grows past
+`adapters.ceiling_chars`.
 
 ---
 

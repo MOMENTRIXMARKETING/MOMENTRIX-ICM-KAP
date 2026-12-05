@@ -78,6 +78,12 @@ plan:     /home/you/new-project/.icm/plan.txt
 CREATE - absent, apply would write these
   IDENTITY.md                        layer 0 identity, absent
   CONTEXT.md                         layer 1 routing, absent
+  STATE.md                           handoff state, absent
+  GOAL.md                            goal contract, absent
+  AGENTS.md                          adapter, a pointer to IDENTITY.md, absent
+  GEMINI.md                          adapter, a pointer to IDENTITY.md, absent
+  .cursorrules                       adapter, a pointer to IDENTITY.md, absent
+  .github/copilot-instructions.md    adapter, a pointer to IDENTITY.md, absent
   _config/conventions.md             layer 3 rule book, absent
   _config/glossary.md                layer 3 rule book, absent
   _config/voice.md                   layer 3 rule book, absent
@@ -101,7 +107,7 @@ SURVEY - folders in your tree, and whether they look like they want a job card
   (no folders of your own to survey)
 
 ok   plan written: /home/you/new-project/.icm/plan.txt
-ok   CREATE 10   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 0
+ok   CREATE 16   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 0
 note plan wrote only .icm/plan.txt. until you run apply, .icm/ is not in your
 note .gitignore, so git status will show it as untracked. nothing else in your
 note project changed.
@@ -122,6 +128,12 @@ stamp:    20260830T055152Z-51685
 
 ok   created  IDENTITY.md
 ok   created  CONTEXT.md
+ok   created  STATE.md
+ok   created  GOAL.md
+ok   created  AGENTS.md
+ok   created  GEMINI.md
+ok   created  .cursorrules
+ok   created  .github/copilot-instructions.md
 ok   created  _config/conventions.md
 ok   created  _config/glossary.md
 ok   created  _config/voice.md
@@ -131,7 +143,7 @@ ok   created  _log/FORGE-PROPOSALS.md
 ok   created  CLAUDE.md
 ok   created  .gitignore
 
-ok   created 10   modified 0   parked 0   skipped 0
+ok   created 16   modified 0   parked 0   skipped 0
 ok   manifest: /home/you/new-project/.icm/backup/20260830T055152Z-51685/manifest.txt
 
 ok   icm-check.sh ran on the result:
@@ -225,7 +237,7 @@ note nothing above is written by apply. job cards are written one at a time
 note with /icm-context, in conversation, and nothing moves by default.
 
 ok   plan written: /home/you/acme-api/.icm/plan.txt
-ok   CREATE 7   COLLIDE 1   ADOPT 2   SKIP 0   REFUSE 0   SURVEY 2
+ok   CREATE 13   COLLIDE 1   ADOPT 2   SKIP 0   REFUSE 0   SURVEY 2
 note plan wrote only .icm/plan.txt. until you run apply, .icm/ is not in your
 note .gitignore, so git status will show it as untracked. nothing else in your
 note project changed.
@@ -363,7 +375,7 @@ note nothing above is written by apply. job cards are written one at a time
 note with /icm-context, in conversation, and nothing moves by default.
 
 ok   plan written: /home/you/shared-drive/.icm/plan.txt
-ok   CREATE 10   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 7
+ok   CREATE 16   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 7
 ```
 
 Folder names with spaces are handled, which is why the plan file is tab separated.
@@ -496,6 +508,23 @@ available, `--force` re-runs one already marked rolled back.
 
 A file you edited after the apply is never deleted. Rollback leaves it in place and tells you
 the decision you now own.
+
+---
+
+## BUSINESS: let the answers decide the folders
+
+The toolkit holds no list of what a business does. Copy `interview-templates/BUSINESS.md.tmpl`
+to `BUSINESS.md` at the project root, write one row per function the business runs, then:
+
+```sh
+sh "$ICM_HOME/scripts/icm-business.sh" .
+sh "$ICM_HOME/scripts/icm-plan.sh" .
+sh "$ICM_HOME/scripts/icm-apply.sh" .
+```
+
+Every row gets a folder with a job card and a `SOP.md`. A row written as `wholesale/orders/`
+puts the function inside a department, and the department gets its own card. A bakery lists
+baking and gets no quoting folder. Run it again after adding a row: what exists is kept.
 
 ---
 

@@ -24,8 +24,8 @@ Generic checks (the default and --all select these eleven, never Orchestra):
   --self          shell layer: sh -n, bashism sweep, defaults parse
   --frontmatter   skills/<name>/SKILL.md frontmatter and naming
   --budgets       character and line ceilings from budgets and path_budgets
-  --adapters      CLAUDE.md is an alias of IDENTITY.md, not a copy of it
-  --drift         the workspace map in IDENTITY.md covers the real tree
+  --adapters      CLAUDE.md aliases IDENTITY.md; every other adapter is a pointer, never a rule file
+  --drift         the map covers the real tree; STATE.md keeps up with the ledger; review_by dates hold
   --sections      required sections per icm.defaults.json
   --routes        every routing-table target in a CONTEXT.md exists on disk
   --links         every relative Markdown and wiki link in every .md resolves on disk
@@ -65,6 +65,7 @@ CLI_TAB=$(printf '\t')
 CLI_NL='
 '
 
+ICM_TAB=$(printf '\t')
 ICM_CHECK_IDS='self frontmatter budgets adapters drift sections routes links fences placeholders evidence orchestra'
 
 only_id() {
@@ -537,14 +538,24 @@ c_self() {
 
 c_frontmatter() {
     printf '%s\n' '-- frontmatter --'
-    if [ ! -d "$TARGET/skills" ]; then
-        icm_note "no skills/ under the target, frontmatter check skipped"
-        return 0
-    fi
+    # Root skills are shared; a skill one department alone uses lives in that
+    # department's own skills folder. Both carry the same frontmatter.
     _f_dirs="$ICM_TMPDIR/skdirs"
-    icm_top_entries "$TARGET/skills" > "$_f_dirs"
+    {
+        if [ -d "$TARGET/skills" ]; then
+            icm_top_entries "$TARGET/skills" | sed 's|^|skills/|'
+        fi
+        for _f_g in "$TARGET"/*/skills/*/ "$TARGET"/*/*/skills/*/; do
+            [ -d "$_f_g" ] || continue
+            _f_r=${_f_g#"$TARGET"/}
+            _f_r=${_f_r%/}
+            case "$_f_r" in _*) continue ;; esac
+            under_nested_root "$_f_r" && continue
+            printf '%s\n' "$_f_r"
+        done
+    } > "$_f_dirs"
     if [ ! -s "$_f_dirs" ]; then
-        icm_note "skills/ is empty, frontmatter check skipped"
+        icm_note "no skills under the target, frontmatter check skipped"
         return 0
     fi
     _f_req="$ICM_TMPDIR/fmreq"
@@ -553,27 +564,28 @@ c_frontmatter() {
     icm_json_list "$ICM_DEFAULTS" frontmatter.banned_keys > "$_f_ban"
     _f_eq=$(icm_json_get "$ICM_DEFAULTS" frontmatter.name_must_equal_dirname 2>/dev/null) || _f_eq="true"
 
-    while IFS= read -r _f_d; do
-        [ -n "$_f_d" ] || continue
-        [ -d "$TARGET/skills/$_f_d" ] || continue
-        _f_file="$TARGET/skills/$_f_d/SKILL.md"
+    while IFS= read -r _f_p; do
+        [ -n "$_f_p" ] || continue
+        [ -d "$TARGET/$_f_p" ] || continue
+        _f_d=$(basename "$_f_p")
+        _f_file="$TARGET/$_f_p/SKILL.md"
         if [ ! -f "$_f_file" ]; then
-            icm_fail "skills/$_f_d has no SKILL.md"
+            icm_fail "$_f_p has no SKILL.md"
             continue
         fi
         _f_l1=$(head -n 1 "$_f_file")
         if [ "$_f_l1" != "---" ]; then
             if [ "$(printf '%s' "$_f_l1" | tr -d '\r')" = "---" ]; then
-                icm_fail "skills/$_f_d/SKILL.md has CRLF line endings; the frontmatter reader wants LF. convert it, then rerun"
+                icm_fail "$_f_p/SKILL.md has CRLF line endings; the frontmatter reader wants LF. convert it, then rerun"
             else
-                icm_fail "skills/$_f_d/SKILL.md does not open with frontmatter, line 1 is not ---"
+                icm_fail "$_f_p/SKILL.md does not open with frontmatter, line 1 is not ---"
             fi
             continue
         fi
         _f_blk="$ICM_TMPDIR/fmblk"
         icm_fm_block "$_f_file" > "$_f_blk"
         if [ ! -s "$_f_blk" ]; then
-            icm_fail "skills/$_f_d/SKILL.md has an empty or unterminated frontmatter block"
+            icm_fail "$_f_p/SKILL.md has an empty or unterminated frontmatter block"
             continue
         fi
         _f_bad=0
@@ -581,36 +593,36 @@ c_frontmatter() {
             [ -n "$_f_k" ] || continue
             if grep -q -E "^ *$_f_k *:" "$_f_blk"; then
                 if [ -z "$(icm_fm_get "$_f_file" "$_f_k")" ]; then
-                    icm_fail "skills/$_f_d/SKILL.md has an empty $_f_k"
+                    icm_fail "$_f_p/SKILL.md has an empty $_f_k"
                     _f_bad=1
                 fi
             else
-                icm_fail "skills/$_f_d/SKILL.md is missing the required key $_f_k"
+                icm_fail "$_f_p/SKILL.md is missing the required key $_f_k"
                 _f_bad=1
             fi
         done < "$_f_req"
         while IFS= read -r _f_b; do
             [ -n "$_f_b" ] || continue
             if grep -q -E "^ *$_f_b *:" "$_f_blk"; then
-                icm_fail "skills/$_f_d/SKILL.md uses the banned key $_f_b"
+                icm_fail "$_f_p/SKILL.md uses the banned key $_f_b"
                 _f_bad=1
             fi
         done < "$_f_ban"
         if [ "$_f_eq" = "true" ]; then
             _f_name=$(icm_fm_get "$_f_file" name)
             if [ "$_f_name" != "$_f_d" ]; then
-                icm_fail "skills/$_f_d/SKILL.md name is '$_f_name', it must equal the directory name '$_f_d'"
+                icm_fail "$_f_p/SKILL.md name is '$_f_name', it must equal the directory name '$_f_d'"
                 _f_bad=1
             fi
         fi
         if ! grep -q -E '^ *user-invocable *:' "$_f_blk"; then
-            icm_warn "skills/$_f_d/SKILL.md has no user-invocable key (hyphen, per BUILD-CONTRACT.md)"
+            icm_warn "$_f_p/SKILL.md has no user-invocable key (hyphen, per BUILD-CONTRACT.md)"
         fi
         if ! grep -q -E '^ *argument-hint *:' "$_f_blk"; then
-            icm_warn "skills/$_f_d/SKILL.md has no argument-hint key"
+            icm_warn "$_f_p/SKILL.md has no argument-hint key"
         fi
         if [ "$_f_bad" -eq 0 ]; then
-            icm_ok "skills/$_f_d/SKILL.md frontmatter is clean"
+            icm_ok "$_f_p/SKILL.md frontmatter is clean"
         fi
     done < "$_f_dirs"
 }
@@ -674,15 +686,178 @@ c_adapters() {
             fi
         fi
     fi
-    for _ad_o in AGENTS.md GEMINI.md .cursorrules .windsurfrules; do
-        if [ -f "$TARGET/$_ad_o" ]; then
-            if grep -q -F 'IDENTITY.md' "$TARGET/$_ad_o"; then
-                icm_ok "$_ad_o points at IDENTITY.md"
-            else
-                icm_warn "$_ad_o exists but never mentions IDENTITY.md, that adapter will drift"
-            fi
+    # Every other harness gets a pointer, never a rule file. The list and the
+    # ceiling are icm.defaults.json adapters.files and adapters.ceiling_chars.
+    _ad_list="$ICM_TMPDIR/adlist"
+    icm_json_list "$ICM_DEFAULTS" adapters.files > "$_ad_list" 2>/dev/null || : > "$_ad_list"
+    _ad_ceil=$(icm_json_get "$ICM_DEFAULTS" adapters.ceiling_chars 2>/dev/null) || _ad_ceil=600
+    _ad_seen=0
+    while IFS= read -r _ad_o; do
+        [ -n "$_ad_o" ] || continue
+        [ -f "$TARGET/$_ad_o" ] || continue
+        _ad_seen=$((_ad_seen + 1))
+        _ad_bad=0
+        if ! grep -q -F 'IDENTITY.md' "$TARGET/$_ad_o"; then
+            icm_fail "$_ad_o never mentions IDENTITY.md, so it is not a pointer and it will drift"
+            _ad_bad=1
         fi
-    done
+        if ! grep -q -F 'Session Close' "$TARGET/$_ad_o"; then
+            icm_fail "$_ad_o skips the Session Close pointer, an agent entering through it leaves no trace"
+            _ad_bad=1
+        fi
+        _ad_n=$(icm_chars "$TARGET/$_ad_o")
+        if [ "$_ad_n" -gt "$_ad_ceil" ]; then
+            icm_fail "$_ad_o is $_ad_n chars, over the $_ad_ceil adapter ceiling: it holds rules. Move them to IDENTITY.md or a rule book and leave the pointer"
+            _ad_bad=1
+        fi
+        [ "$_ad_bad" -eq 1 ] || icm_ok "$_ad_o is a pointer to IDENTITY.md and the Session Close"
+    done < "$_ad_list"
+    if [ "$_ad_seen" -eq 0 ]; then
+        icm_warn "no adapter besides CLAUDE.md: an agent on any other harness has no front door. Add AGENTS.md, a two line pointer"
+    fi
+}
+
+# An auto patch is a Patched line whose id starts AP-: the forge changed a
+# skill with no human approval. The fence is machine checked. It may only name
+# a SKILL.md under a skills folder, its prior version must be on disk so it
+# can be undone, and it may not exist at all when forge.auto_patch.enabled is
+# false.
+auto_patch_fence() {
+    _ap_led=$(icm_json_get "$ICM_DEFAULTS" log.ledger 2>/dev/null) || _ap_led="_log/LOOP-LEDGER.md"
+    _ap_cls=$(icm_json_get "$ICM_DEFAULTS" log.closes 2>/dev/null) || _ap_cls="_log/closes"
+    _ap_on=$(icm_json_get "$ICM_DEFAULTS" forge.auto_patch.enabled 2>/dev/null) || _ap_on="false"
+    _ap_ver=$(icm_json_get "$ICM_DEFAULTS" forge.auto_patch.versions 2>/dev/null) || _ap_ver="_log/skill-versions"
+    _ap_rows="$ICM_TMPDIR/ap.rows"
+    {
+        [ -f "$TARGET/$_ap_led" ] && cat "$TARGET/$_ap_led"
+        if [ -d "$TARGET/$_ap_cls" ]; then
+            for _ap_c in "$TARGET/$_ap_cls"/*.md; do
+                [ -f "$_ap_c" ] && cat "$_ap_c"
+            done
+        fi
+    } 2>/dev/null | awk -F '|' '
+        function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+        trim($3) == "Patched" && trim($5) ~ /^AP-/ { print trim($5) "\t" trim($4) }' > "$_ap_rows"
+    [ -s "$_ap_rows" ] || return 0
+    _ap_tab=$(printf '\t')
+    _ap_bad=0
+    _ap_n=0
+    while IFS="$_ap_tab" read -r _ap_id _ap_path; do
+        [ -n "$_ap_id" ] || continue
+        _ap_n=$((_ap_n + 1))
+        if [ "$_ap_on" != "true" ]; then
+            icm_fail "auto patch $_ap_id is in the ledger and forge.auto_patch.enabled is not true: a skill was changed with no approval in a workspace that requires one"
+            _ap_bad=1
+        fi
+        case "$_ap_id" in
+            *[!A-Za-z0-9-]*) icm_fail "auto patch id $_ap_id carries a character outside letters, digits and dashes"; _ap_bad=1; continue ;;
+        esac
+        case "$_ap_path" in
+            skills/*/SKILL.md|*/skills/*/SKILL.md) ;;
+            *) icm_fail "auto patch $_ap_id changed $_ap_path, which is outside the fence: an unapproved edit may only touch a SKILL.md under a skills folder"
+               _ap_bad=1 ;;
+        esac
+        if [ ! -f "$TARGET/$_ap_ver/$_ap_id.prev" ]; then
+            icm_fail "auto patch $_ap_id has no saved prior version at $_ap_ver/$_ap_id.prev, so it cannot be undone"
+            _ap_bad=1
+        fi
+    done < "$_ap_rows"
+    [ "$_ap_bad" -eq 1 ] || icm_ok "all $_ap_n auto patch(es) stayed inside the fence and can be undone"
+}
+
+# The handoff and the shelf life. STATE.md is where the work stands; when the
+# ledger holds a newer line than its Updated date, the last agent left without
+# writing the handoff. review_by is a date a fact promised to be re-read by.
+c_state() {
+    printf '%s\n' '-- state --'
+    [ -f "$TARGET/IDENTITY.md" ] || return 0
+    # The contract that lets an agent run without asking: done lines and calls.
+    if [ -f "$TARGET/GOAL.md" ]; then
+        sections_of "$TARGET/GOAL.md" "required_sections.GOAL.md"
+        _st_dl=$(awk -F '|' '/^## / { on = ($0 == "## Goal"); next } on == 1 && /^\| *[0-9]/ { n++ } END { print n + 0 }' "$TARGET/GOAL.md")
+        if [ "$_st_dl" -eq 0 ]; then
+            icm_note "GOAL.md holds no done line yet. Write them before the work starts: an agent with no done line has nothing to run to"
+        else
+            icm_ok "GOAL.md holds $_st_dl done line(s)"
+        fi
+        # A standing approval is a human yes with an end date. No date is no
+        # approval; a passed date makes the action a call to the owner again.
+        _st_now=$(icm_today)
+        awk -F '|' '
+            function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+            /^## / { on = ($0 == "## Standing approvals"); next }
+            on == 1 && /^\|/ {
+                c = trim($2)
+                if (c == "" || c == "Class" || c ~ /^-+$/) next
+                printf "%s\t%s\n", trim($5), c
+            }' "$TARGET/GOAL.md" > "$ICM_TMPDIR/goal.appr"
+        while IFS="$ICM_TAB" read -r _st_sd _st_cl; do
+            [ -n "$_st_cl" ] || continue
+            case "$_st_sd" in
+                [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+                    if [ "$(printf '%s\n%s\n' "$_st_sd" "$_st_now" | sort | head -n 1)" = "$_st_sd" ] && [ "$_st_sd" != "$_st_now" ]; then
+                        icm_warn "GOAL.md: a standing approval ended on $_st_sd and is a call to the owner again: $_st_cl"
+                    else
+                        icm_ok "GOAL.md: standing approval runs to $_st_sd: $_st_cl"
+                    fi ;;
+                *)  icm_fail "GOAL.md: a standing approval has no end date (YYYY-MM-DD) in its Sunset column: $_st_cl" ;;
+            esac
+        done < "$ICM_TMPDIR/goal.appr"
+    else
+        icm_note "no GOAL.md: an agent here has no done line to run to and no list of when to call the owner"
+    fi
+    _st_f="$TARGET/STATE.md"
+    if [ ! -f "$_st_f" ]; then
+        icm_warn "no STATE.md: nothing tells the next agent where the work stands"
+    else
+        sections_of "$_st_f" "required_sections.STATE.md"
+        _st_up=$(sed -n 's/^- Updated: *\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$_st_f" | head -n 1)
+        _st_led=$(icm_json_get "$ICM_DEFAULTS" log.ledger 2>/dev/null) || _st_led="_log/LOOP-LEDGER.md"
+        _st_cls=$(icm_json_get "$ICM_DEFAULTS" log.closes 2>/dev/null) || _st_cls="_log/closes"
+        _st_new=$(
+            {
+                [ -f "$TARGET/$_st_led" ] && cat "$TARGET/$_st_led"
+                if [ -d "$TARGET/$_st_cls" ]; then
+                    for _st_c in "$TARGET/$_st_cls"/*.md; do
+                        [ -f "$_st_c" ] && cat "$_st_c"
+                    done
+                fi
+            } 2>/dev/null \
+                | sed -n 's/^| \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) |.*/\1/p' \
+                | sort | tail -n 1
+        )
+        if [ -z "$_st_new" ]; then
+            icm_ok "STATE.md has no ledger line to fall behind"
+        elif [ -z "$_st_up" ]; then
+            icm_warn "STATE.md carries no Updated date and the ledger's newest line is $_st_new: Session Close step 0 was skipped"
+        elif [ "$(printf '%s\n%s\n' "$_st_up" "$_st_new" | sort | head -n 1)" = "$_st_up" ] && [ "$_st_up" != "$_st_new" ]; then
+            icm_warn "STATE.md was updated $_st_up, the ledger's newest line is $_st_new: the handoff is stale"
+        else
+            icm_ok "STATE.md ($_st_up) is as new as the ledger ($_st_new)"
+        fi
+    fi
+    auto_patch_fence
+    _st_today=$(icm_today)
+    _st_md="$ICM_TMPDIR/stmd"
+    icm_walk_md "$TARGET" > "$_st_md"
+    _st_dated=0
+    _st_late=0
+    while IFS= read -r _st_r; do
+        [ -n "$_st_r" ] || continue
+        _st_rb=$(icm_fm_get "$TARGET/$_st_r" review_by 2>/dev/null) || _st_rb=""
+        case "$_st_rb" in
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) continue ;;
+        esac
+        _st_dated=$((_st_dated + 1))
+        if [ "$(printf '%s\n%s\n' "$_st_rb" "$_st_today" | sort | head -n 1)" = "$_st_rb" ] && [ "$_st_rb" != "$_st_today" ]; then
+            icm_warn "$_st_r passed its review_by date ($_st_rb): verify it, or archive it with a superseded-by pointer"
+            _st_late=$((_st_late + 1))
+        fi
+    done < "$_st_md"
+    if [ "$_st_dated" -gt 0 ] && [ "$_st_late" -eq 0 ]; then
+        icm_ok "all $_st_dated file(s) carrying review_by are inside their date"
+    fi
 }
 
 c_drift() {
@@ -767,12 +942,15 @@ c_sections() {
     printf '%s\n' '-- sections --'
     sections_of "$TARGET/IDENTITY.md" "required_sections.IDENTITY.md"
     sections_of "$TARGET/CONTEXT.md" "required_sections.CONTEXT.root.md"
+    sections_of "$TARGET/BUSINESS.md" "required_sections.BUSINESS.md"
     _se_md="$ICM_TMPDIR/semd"
     icm_walk_md "$TARGET" > "$_se_md"
     while IFS= read -r _se_r; do
         [ -n "$_se_r" ] || continue
         case "$_se_r" in
             CONTEXT.md) continue ;;
+            */SOP.md)
+                under_nested_root "$(dirname -- "$_se_r")" || sections_of "$TARGET/$_se_r" "required_sections.SOP.md" ;;
             */CONTEXT.md)
                 if nested_root_card "$_se_r"; then
                     sections_of "$TARGET/$_se_r" "required_sections.CONTEXT.root.md"
@@ -787,12 +965,17 @@ c_routes() {
     printf '%s\n' '-- routes --'
     _ro_md="$ICM_TMPDIR/romd"
     icm_walk_md "$TARGET" | grep 'CONTEXT\.md$' > "$_ro_md" || true
+    # The business index is a router too: its Functions table sends an agent
+    # into every function folder.
+    if [ -f "$TARGET/BUSINESS.md" ]; then printf 'BUSINESS.md\n' >> "$_ro_md"; fi
     if [ ! -s "$_ro_md" ]; then
         icm_note "no CONTEXT.md anywhere under the target, route check skipped"
         return 0
     fi
     _ro_bad=0
     : > "$ICM_TMPDIR/depth.notes"
+    _ro_reach="$ICM_TMPDIR/reach"
+    : > "$_ro_reach"
     while IFS= read -r _ro_r; do
         [ -n "$_ro_r" ] || continue
         _ro_file="$TARGET/$_ro_r"
@@ -807,6 +990,10 @@ c_routes() {
             _ro_scope=$(dirname -- "$_ro_scope")
         done
         route_tokens "$_ro_file" > "$ICM_TMPDIR/rtok"
+        # The same tokens, from the Routing section alone: only a routing row
+        # sends an agent into a folder. An Outputs row names where a file lands.
+        awk '/^## / { keep = ($0 == "## Routing" || $0 == "## Functions") } keep == 1 { print }' "$_ro_file" > "$ICM_TMPDIR/rsec"
+        route_tokens "$ICM_TMPDIR/rsec" > "$ICM_TMPDIR/rtokR"
         while IFS= read -r _ro_t; do
             case "$_ro_t" in
                 ''|http*|'#'*) continue ;;
@@ -826,6 +1013,12 @@ c_routes() {
                 else
                     _ro_dest=$(icm_orchestra_normalize . "$_ro_p" 2>/dev/null || printf '')
                 fi
+                if [ ! -e "$_ro_dir/$_ro_p" ] && [ "$_ro_scope" != "." ] && [ -n "$_ro_dest" ]; then
+                    _ro_dest="$_ro_scope/$_ro_dest"
+                fi
+                _ro_kind=other
+                if grep -q -F -x -- "$_ro_t" "$ICM_TMPDIR/rtokR"; then _ro_kind=route; fi
+                [ -z "$_ro_dest" ] || printf '%s\t%s\t%s\n' "$_ro_r" "$_ro_dest" "$_ro_kind" >> "$_ro_reach"
                 _ro_stage=$(basename -- "$_ro_rdir")
                 case "$_ro_stage:$_ro_dest" in
                     [0-9][0-9]-*:"$_ro_rdir"/*/CONTEXT.md)
@@ -843,6 +1036,213 @@ c_routes() {
     done < "$_ro_md"
     if [ "$_ro_bad" -eq 0 ]; then
         icm_ok "every routing target in every CONTEXT.md exists on disk"
+    fi
+    routes_closed
+    skills_placed
+    business_holds
+}
+
+# Where a skill lives is decided by who uses it, never by taste.
+#   a skill under <dept>/skills/ is named on a job card inside <dept>, and on
+#   no job card outside it; a root skill a single department uses belongs in
+#   that department; one name is one skill, wherever it sits.
+# "Uses" is a job card naming the SKILL.md or its folder. The root CONTEXT.md
+# is not a department, and neither is the root skills folder own card. A
+# nested workspace is graded on its own run.
+# The business index, held to its word. Every function it lists is built, every
+# connection and role points at a function it lists, every owner is a named
+# role, every function has a number on the scorecard. Nothing here knows what
+# a business does: the rows are the only list.
+business_holds() {
+    [ -f "$TARGET/BUSINESS.md" ] || return 0
+    _bh_t="$ICM_TMPDIR/bh.tsv"
+    awk -F '|' '
+        function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+        /^## / { sec = substr($0, 4); next }
+        /^\|/ {
+            a = trim($2); gsub(/`/, "", a); sub(/\/$/, "", a)
+            if (a == "" || a ~ /^-+$/ || a == "Folder" || a == "System" || a == "Role") next
+            if (sec == "Functions")   printf "F\t%s\t%s\n", a, trim($5)
+            if (sec == "Connections") printf "C\t%s\t%s\n", a, trim($4)
+            if (sec == "Roles")       printf "R\t%s\t%s\n", a, trim($4)
+        }' "$TARGET/BUSINESS.md" > "$_bh_t"
+    _bh_f="$ICM_TMPDIR/bh.funcs"
+    awk -F '\t' '$1 == "F" { print $2 }' "$_bh_t" > "$_bh_f"
+    if [ ! -s "$_bh_f" ]; then
+        icm_note "BUSINESS.md lists no functions yet"
+        return 0
+    fi
+    _bh_bad=0
+    while IFS= read -r _bh_x; do
+        [ -n "$_bh_x" ] || continue
+        if [ ! -f "$TARGET/$_bh_x/CONTEXT.md" ] || [ ! -f "$TARGET/$_bh_x/SOP.md" ]; then
+            icm_fail "BUSINESS.md lists the function $_bh_x and it is not built: it needs a job card and a SOP.md. run icm-business.sh"
+            _bh_bad=1
+        fi
+    done < "$_bh_f"
+    # Connections and Roles name functions in their last column, comma separated.
+    awk -F '\t' '$1 == "C" || $1 == "R" {
+            n = split($3, p, ",")
+            for (i = 1; i <= n; i++) {
+                x = p[i]; gsub(/^[ \t`]+|[ \t`\/]+$/, "", x)
+                if (x != "" && x != "-" && x != "all") printf "%s\t%s\t%s\n", $1, $2, x
+            }
+        }' "$_bh_t" > "$ICM_TMPDIR/bh.refs"
+    while IFS="$ICM_TAB" read -r _bh_k _bh_n _bh_x; do
+        [ -n "$_bh_x" ] || continue
+        if ! grep -q -x -F -- "$_bh_x" "$_bh_f"; then
+            if [ "$_bh_k" = C ]; then _bh_w="connection"; else _bh_w="role"; fi
+            icm_fail "BUSINESS.md: the $_bh_w $_bh_n names the function $_bh_x, which the Functions table does not list"
+            _bh_bad=1
+        fi
+    done < "$ICM_TMPDIR/bh.refs"
+    if grep -q '^R' "$_bh_t"; then
+        awk -F '\t' '$1 == "R" { print $2 }' "$_bh_t" > "$ICM_TMPDIR/bh.roles"
+        awk -F '\t' '$1 == "F" && $3 != "" && $3 != "-" { print $3 }' "$_bh_t" | sort -u > "$ICM_TMPDIR/bh.owners"
+        while IFS= read -r _bh_o; do
+            [ -n "$_bh_o" ] || continue
+            if ! grep -q -x -F -- "$_bh_o" "$ICM_TMPDIR/bh.roles"; then
+                icm_fail "BUSINESS.md: the owner $_bh_o runs a function and is not a row in Roles"
+                _bh_bad=1
+            fi
+        done < "$ICM_TMPDIR/bh.owners"
+    fi
+    if [ -f "$TARGET/SCORECARD.md" ]; then
+        while IFS= read -r _bh_x; do
+            [ -n "$_bh_x" ] || continue
+            if ! grep -q -F -- "| \`$_bh_x/\` |" "$TARGET/SCORECARD.md"; then
+                icm_fail "SCORECARD.md has no row for the function $_bh_x. run icm-business.sh, it adds the row"
+                _bh_bad=1
+            fi
+        done < "$_bh_f"
+    else
+        icm_note "no SCORECARD.md: no function here has a number on record. run icm-business.sh"
+    fi
+    if [ "$_bh_bad" -eq 0 ]; then
+        icm_ok "the business index holds: $(awk 'END { print NR + 0 }' "$_bh_f") function(s) built, connections, roles and scorecard agree with it"
+    fi
+}
+
+skills_placed() {
+    _sp_tab=$(printf '\t')
+    _sp_all="$ICM_TMPDIR/sp.all"
+    icm_walk_md "$TARGET" | awk '
+        /(^|\/)skills\/[^\/]+\/SKILL\.md$/ { print }' > "$_sp_all"
+    [ -s "$_sp_all" ] || return 0
+    _sp_bad=0
+    _sp_dept=0
+    _sp_names="$ICM_TMPDIR/sp.names"
+    : > "$_sp_names"
+    while IFS= read -r _sp_s; do
+        [ -n "$_sp_s" ] || continue
+        _sp_dir=$(dirname -- "$_sp_s")
+        under_nested_root "$_sp_dir" && continue
+        _sp_name=$(basename -- "$_sp_dir")
+        printf '%s\t%s\n' "$_sp_name" "$_sp_dir" >> "$_sp_names"
+        case "$_sp_s" in
+            skills/*) _sp_owner="" ;;
+            *)        _sp_owner=${_sp_s%/skills/*} ;;
+        esac
+        _sp_users="$ICM_TMPDIR/sp.users"
+        awk -F "$_sp_tab" -v f="$_sp_s" -v d="$_sp_dir" '
+            $1 != "CONTEXT.md" && $1 != "BUSINESS.md" && index($1, "skills/") != 1 && ($2 == f || $2 == d) { print $1 }' "$_ro_reach" | sort -u > "$_sp_users"
+        if [ -z "$_sp_owner" ]; then
+            _sp_depts=$(awk '{ p = index($0, "/"); if (p > 0) print substr($0, 1, p - 1) }' "$_sp_users" | sort -u)
+            _sp_n=$(printf '%s\n' "$_sp_depts" | awk 'NF { n++ } END { print n + 0 }')
+            if [ "$_sp_n" -eq 1 ]; then
+                icm_fail "$_sp_dir is a root skill only $_sp_depts/ uses: a skill one department uses lives in it. Move it to $_sp_depts/skills/$_sp_name"
+                _sp_bad=1
+            fi
+            continue
+        fi
+        _sp_dept=$((_sp_dept + 1))
+        _sp_in=$(awk -v o="$_sp_owner/" 'index($0, o) == 1 { n++ } END { print n + 0 }' "$_sp_users")
+        _sp_out=$(awk -v o="$_sp_owner/" 'index($0, o) != 1 { print; exit }' "$_sp_users")
+        if [ "$_sp_in" -eq 0 ]; then
+            icm_fail "$_sp_dir is on disk and no job card in $_sp_owner/ names it: an agent working there will never load it. List it on the card or remove it"
+            _sp_bad=1
+        fi
+        if [ -n "$_sp_out" ]; then
+            icm_fail "$_sp_out uses $_sp_dir, a skill that belongs to $_sp_owner/: a skill two departments use lives at the root. Move it to skills/$_sp_name"
+            _sp_bad=1
+        fi
+    done < "$_sp_all"
+    _sp_dup=$(cut -f 1 "$_sp_names" | sort | uniq -d)
+    if [ -n "$_sp_dup" ]; then
+        printf '%s\n' "$_sp_dup" > "$ICM_TMPDIR/sp.dup"
+        while IFS= read -r _sp_d; do
+            [ -n "$_sp_d" ] || continue
+            _sp_where=$(awk -F "$_sp_tab" -v n="$_sp_d" '$1 == n { printf "%s%s", sep, $2; sep = ", " }' "$_sp_names")
+            icm_fail "the skill name $_sp_d exists in more than one place ($_sp_where): one name is one skill. Keep one copy"
+            _sp_bad=1
+        done < "$ICM_TMPDIR/sp.dup"
+    fi
+    if [ "$_sp_bad" -eq 0 ] && [ "$_sp_dept" -gt 0 ]; then
+        icm_ok "skill placement holds: $_sp_dept department skill(s) each listed by their own department, no root skill serving one department, no duplicate name"
+    fi
+}
+
+# The routing graph is closed in both directions, or an agent goes blind.
+#   cardless  a folder a Routing row sends an agent into holds no job card,
+#             no IDENTITY.md and no index.md
+#   unrouted  a job card no other CONTEXT.md in its workspace points at
+#   stray     a top-level folder with no card and no route, invisible to an
+#             agent. WARN, or FAIL when routes.unrouted_folder is "fail".
+# A name that starts with _ or . is plumbing and is never a working folder.
+routes_closed() {
+    _rc_tab=$(printf '\t')
+    _rc_bad=0
+    _rc_dirs="$ICM_TMPDIR/rc.dirs"
+    awk -F "$_rc_tab" '$3 == "route" { print $2 }' "$_ro_reach" | sort -u > "$_rc_dirs"
+    while IFS= read -r _rc_d; do
+        [ -n "$_rc_d" ] || continue
+        [ -d "$TARGET/$_rc_d" ] || continue
+        case "/$_rc_d" in */_*|*/.*) continue ;; esac
+        [ -f "$TARGET/$_rc_d/CONTEXT.md" ] && continue
+        [ -f "$TARGET/$_rc_d/IDENTITY.md" ] && continue
+        [ -f "$TARGET/$_rc_d/index.md" ] && continue
+        [ -f "$TARGET/$_rc_d/SKILL.md" ] && continue
+        _rc_src=$(awk -F "$_rc_tab" -v d="$_rc_d" '$2 == d { print $1; exit }' "$_ro_reach")
+        icm_fail "$_rc_src sends an agent into $_rc_d/, a folder with no job card. Write $_rc_d/CONTEXT.md"
+        _rc_bad=1
+    done < "$_rc_dirs"
+    while IFS= read -r _rc_r; do
+        [ -n "$_rc_r" ] || continue
+        case "$_rc_r" in CONTEXT.md|BUSINESS.md) continue ;; esac
+        nested_root_card "$_rc_r" && continue
+        _rc_cd=$(dirname -- "$_rc_r")
+        if awk -F "$_rc_tab" -v me="$_rc_r" -v d="$_rc_cd" '
+                $1 == me { next }
+                $2 == d || $2 == me || index($2, d "/") == 1 { hit = 1 }
+                END { exit hit ? 0 : 1 }' "$_ro_reach"; then
+            :
+        else
+            icm_fail "$_rc_r is a job card nothing routes to: no other CONTEXT.md names $_rc_cd/, so no agent will find it"
+            _rc_bad=1
+        fi
+    done < "$_ro_md"
+    _rc_mode=$(icm_json_get "$ICM_DEFAULTS" routes.unrouted_folder 2>/dev/null) || _rc_mode="warn"
+    _rc_stray=0
+    icm_top_entries "$TARGET" > "$ICM_TMPDIR/rc.top"
+    while IFS= read -r _rc_t; do
+        [ -n "$_rc_t" ] || continue
+        [ -d "$TARGET/$_rc_t" ] || continue
+        case "$_rc_t" in _*|.*|skills) continue ;; esac
+        if awk -F "$_rc_tab" -v d="$_rc_t" '
+                $2 == d || index($2, d "/") == 1 { hit = 1 }
+                END { exit hit ? 0 : 1 }' "$_ro_reach"; then
+            continue
+        fi
+        _rc_stray=$((_rc_stray + 1))
+        if [ "$_rc_mode" = "fail" ]; then
+            icm_fail "$_rc_t/ is on disk and no CONTEXT.md routes to it: an agent cannot find it. Route it or remove it"
+            _rc_bad=1
+        else
+            icm_warn "$_rc_t/ is on disk and no CONTEXT.md routes to it: an agent cannot find it. Route it, or give it a job card with /icm-context"
+        fi
+    done < "$ICM_TMPDIR/rc.top"
+    if [ "$_rc_bad" -eq 0 ] && [ "$_rc_stray" -eq 0 ]; then
+        icm_ok "the routing graph is closed: every routed folder has a job card, every job card and top-level folder is routed"
     fi
 }
 
@@ -1101,7 +1501,7 @@ if [ "$D_SELF"  -eq 1 ]; then c_self;         fi
 if [ "$D_FM"    -eq 1 ]; then c_frontmatter;  fi
 if [ "$D_BUD"   -eq 1 ]; then c_budgets;      fi
 if [ "$D_ADP"   -eq 1 ]; then c_adapters;     fi
-if [ "$D_DRIFT" -eq 1 ]; then c_drift;        fi
+if [ "$D_DRIFT" -eq 1 ]; then c_drift; c_state; fi
 if [ "$D_SEC"   -eq 1 ]; then c_sections;     fi
 if [ "$D_ROUTE" -eq 1 ]; then c_routes;       fi
 if [ "$D_LINK"  -eq 1 ]; then c_links;        fi

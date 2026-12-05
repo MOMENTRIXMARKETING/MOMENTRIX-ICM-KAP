@@ -1,0 +1,40 @@
+<!-- The business answer sheet. Save it as BUSINESS.md at the workspace root,
+     then run icm-business.sh. There is no fixed list of functions: write the
+     ones this business runs, in its own words. Ask the five questions, one
+     row per answer. Delete these comments before saving. -->
+
+# {{BUSINESS_NAME}} - Business
+
+What this business does, function by function. This file is the index: the root `CONTEXT.md` routes here, and every row routes to a folder.
+
+## The Five Questions
+
+1. How does money come in? {{HOW_MONEY_COMES_IN}}
+2. How is the thing you sell made or done? {{HOW_WORK_IS_DELIVERED}}
+3. How do you get paid, and what happens when you are not? {{HOW_YOU_GET_PAID}}
+4. Who do you pay, and when? {{WHO_YOU_PAY}}
+5. What must you comply with? {{WHAT_YOU_COMPLY_WITH}}
+
+## Functions
+
+One row per function. Folder is one name, or a department then a name. Lowercase, dashes, no numbers in front.
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `{{FUNCTION_FOLDER}}/` | {{FUNCTION_PURPOSE}} | {{FUNCTION_TRIGGER}} | {{FUNCTION_OWNER}} | {{FUNCTION_NUMBER}} |
+
+## Connections
+
+The systems the business already runs on. Never a password, a key or a token here: only that the connection exists and who holds it. Functions is a comma list of folders from the table above, or `all`.
+
+| System | Used for | Functions | Status |
+|---|---|---|---|
+| {{SYSTEM_NAME}} | {{SYSTEM_USE}} | `{{FUNCTION_FOLDER}}` | {{CONNECTED_OR_NOT}} |
+
+## Roles
+
+Every Owner named above is a row here. A role is a seat, not a person: the name beside it can change.
+
+| Role | Who | Functions |
+|---|---|---|
+| {{FUNCTION_OWNER}} | {{PERSON_OR_AGENT}} | `{{FUNCTION_FOLDER}}` |

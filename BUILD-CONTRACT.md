@@ -49,7 +49,8 @@ Every load-bearing fact (number, date, quote) in a `wiki/` article exists verbat
 - **Safe fix** — deterministic, auto-applied (dead link with exactly one match, index out of sync).
 - **Mechanical report** — a script found it, never auto-fixed (fact mismatch, budget breach).
 - **Judgment report** — model opinion, always a proposal (missing cross-reference, doctrine hole).
-The logger never judges. The forge never edits. The human holds the only pen that touches rule books.
+The logger never judges. The forge never edits a rule book. The human holds the only pen that touches rule books.
+- **Auto patch** — the one grant outside the tiers: the forge may create or edit a skill, never a rule book, under the five conditions in `spec/authority-model.md`. On or off in `forge.auto_patch` of `icm.defaults.json`.
 
 ## PATHS
 - `_log/LOOP-LEDGER.md` — append-only ledger. Task, call and weekly review shapes: `references/ledger.md` of out-of-the-loop. Miss, use and patched shapes: `skills/icm-log/SKILL.md`. Every line appends under `## Lines`.
