@@ -59,3 +59,9 @@ EXAMPLE. One job walked from enquiry to paid. Every line is invented.
 | 2026-09-09 | irreversibility | the customer asked for a discount to pay both stages now | owner kept the quoted price | yes |
 | 2026-09-12 | Stage one paid, six days from invoice | 2 | days to paid | 1 | 0/0/0/0 | none | no | `SCORECARD.md` |
 | 2026-09-12 | Use | invoicing | invoicing/CONTEXT.md | EXAMPLE job 14 payment | ok | 0 |
+| 2026-09-18 | Stage two crew on site on the day promised | 3 | start on the day promised | 1 | 0/0/0/0 | none | no | `scheduling/SOP.md` |
+| 2026-09-18 | Use | scheduling | scheduling/CONTEXT.md | EXAMPLE job 14 stage two start | ok | 0 |
+| 2026-09-19 | Stage two signed off and invoiced the same day | 3 | days to paid | 1 | 0/0/0/0 | none | no | `invoicing/SOP.md` |
+| 2026-09-19 | Use | invoicing | invoicing/CONTEXT.md | EXAMPLE job 14 stage two | ok | 0 |
+| 2026-09-24 | Stage two paid, five days from invoice. Job closed | 2 | days to paid | 1 | 0/0/0/0 | none | no | `SCORECARD.md` |
+| 2026-09-24 | Use | invoicing | invoicing/CONTEXT.md | EXAMPLE job 14 final payment | ok | 0 |

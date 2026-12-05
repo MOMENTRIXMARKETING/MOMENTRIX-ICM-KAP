@@ -3608,6 +3608,19 @@ done
 run grep -c 'wiki/supplier-prices.md' "$ROOT/examples/trade-business/quoting/skills/price-job/SKILL.md"
 assert_out "the trade example's pricing skill reads the cited prices" "1"
 
+# Floor line 5 of GOAL.md: one money loop across seven dated days in the worked
+# example, the owner called at most twice a day. A task line has nine columns,
+# a call line five.
+EX_LED="$ROOT/examples/trade-business/_log/LOOP-LEDGER.md"
+run awk -F '|' '/^\| 20[0-9][0-9]-/ && NF == 11 { d[$2] = 1 } END { n = 0; for (k in d) n++; print (n >= 7) ? "days ok" : "days short " n }' "$EX_LED"
+assert_out "the worked example runs its money loop across seven dated days" "days ok"
+run awk -F '|' '/^\| 20[0-9][0-9]-/ && NF == 7 { c[$2]++ } END { m = 0; for (k in c) if (c[k] > m) m = c[k]; print (m <= 2) ? "calls ok" : "calls over " m }' "$EX_LED"
+assert_out "the worked example calls the owner at most twice a day" "calls ok"
+run grep -c 'paid' "$EX_LED"
+assert_not_out "the worked example reaches paid" "^0$"
+run grep -c 'Job closed' "$EX_LED"
+assert_out "the worked example closes the job it opened" "1"
+
 # A standing approval is a yes with an end date.
 printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
 awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"

@@ -159,3 +159,6 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-10-24 | S02c second fix round, a last part that is a symlink or a folder is refused | 2 | ship date | 1 | 0/0/1/0 | 0 | none | scripts/icm_lib.sh |
 | 2026-12-05 | Use | scripts | scripts/CONTEXT.md | path keys confined, ported from pull request 21 | ok | 0 |
 | 2026-12-05 | path keys confined: a workspace config can no longer point the loop's ledger or index outside the workspace or over a git hook; ported from pull request 21 onto main | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | scope fork | the owner ruled the building agent decides by fast, accurate, no drift | goal line 5 proven on the public example, real businesses stay in private workspaces; ledger reshape, prefix removal and library split dropped; pull requests 1, 19, 21 closed, 21's security step ported; three contract text drifts fixed to match the code; approval points keep their default | yes |
+| 2026-12-05 | Use | docs | docs/CONTEXT.md | owner rulings applied | ok | 0 |
+| 2026-12-05 | rulings applied: goal line 5 met on a seven day example, roadmap cut, contract text matches the code, decisions queue empty | 2 | ship date | 1 | 0/0/0/0 | 1 | none | GOAL.md |

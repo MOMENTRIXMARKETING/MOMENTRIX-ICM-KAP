@@ -837,7 +837,7 @@ Reason strings are short, lowercase, and start with a fixed prefix so they can b
 under the `COLLIDE` section naming the command that resolves it:
 
 ```
-COLLIDE - exists and differs, apply parks a candidate and touches nothing
+COLLIDE - apply parks a candidate and touches nothing
   IDENTITY.md                       exists and differs, candidate parked
   _config/voice.md                  rule book exists, candidate parked
 note diff each one with: diff -u <path> .icm/proposed/<path>
@@ -885,6 +885,7 @@ The archetype names match `skills/icm-scaffold/SKILL.md` exactly. There are thre
 | `.gitignore` | adopt | yes | yes | yes |
 | `output/CONTEXT.md` | create | no | yes | yes |
 | `raw/CONTEXT.md` | create | no | no | yes |
+| `raw/incoming/.gitkeep` | create | no | no | yes |
 | `wiki/index.md` | create | no | no | yes |
 | `wiki/log.md` | create | no | no | yes |
 | `_config/grounding.md` | create | no | no | yes |
@@ -988,8 +989,8 @@ exactly the precedence mechanism that produced this defect class, and a code com
 "scripts do not read this" is a comment nobody opens. The name now states the contract. Update
 `IDENTITY.md`'s workspace map, `CONTEXT.md`'s routing row, `spec/placeholder-syntax.md`,
 `skills/icm-scaffold/SKILL.md`, `skills/icm-context/SKILL.md`, `skills/icm-stage/SKILL.md`,
-`skills/icm-wiki/SKILL.md`, and `icm-check.sh`'s placeholder exemption
-(`templates/*) continue ;;` becomes `interview-templates/*) continue ;;`).
+and `skills/icm-wiki/SKILL.md`. No script names the folder: the checker skips it through the
+skip list in `icm.defaults.json`, and the template demotion test in section 13 holds that.
 
 `interview-templates/` holds material a skill fills in **in conversation with a human** and
 then writes into the workspace itself. It carries `{{SCREAMING_SNAKE}}` onboarding
