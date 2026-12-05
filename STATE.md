@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 29 to 33 merged 2026-12-05. Assertions for the last two unasserted behaviours are on a `claude/remaining-assertions` branch, waiting on a pull request and CI.
+- Pull requests 29 to 33 merged 2026-12-05. Pull request 34 holds the last two unasserted behaviours. Example depth, a raw and wiki layer in every example, is on a `claude/example-depth` branch.
 
 ## Next Action
 
-- Everything left in `ROADMAP.md` that needs no ruling is large: the library split, example depth. Start with example depth.
+- The one row left in `ROADMAP.md` that needs no ruling is the library split. It touches every script: its own pull request, harness green before and after.
 - One ledger with typed lines and numeric prefix removal wait on a human yes.
 - Floor line 5 of `GOAL.md` needs a human to name the real business and sign in its accounts. By 2027-01-16.
 

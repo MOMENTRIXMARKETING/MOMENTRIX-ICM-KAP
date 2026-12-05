@@ -3371,6 +3371,28 @@ assert_out "the worked trade business has no warning and no FAIL" "warn 0   FAIL
 run "$SCRIPTS/icm-business.sh" --dry-run "$ROOT/examples/trade-business"
 assert_not_out "the worked trade business is complete: a dry run would create nothing" "would create"
 
+# Every worked example carries a raw and wiki layer, and holds its own evidence.
+EX_PY=0
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+    EX_PY=1
+fi
+for EX_N in trade-business architect-company content-pipeline orchestra-pipeline; do
+    EX_D="$ROOT/examples/$EX_N"
+    assert_file "$EX_N has a knowledge index" "$EX_D/wiki/index.md"
+    run find "$EX_D/raw" -type f -name '2*.md'
+    assert_out "$EX_N holds a dated raw capture" "$EX_D/raw/"
+    run grep -rl '^> Raw: \[' "$EX_D/wiki"
+    assert_out "$EX_N holds an article with a Raw link" "$EX_D/wiki/"
+    run "$SCRIPTS/icm-check.sh" "$EX_D"
+    assert_rc "$EX_N checks clean with its knowledge layer" 0
+    assert_not_out "$EX_N has no unverifiable article" "an article cannot be verified"
+    if [ "$EX_PY" -eq 1 ]; then
+        assert_out "$EX_N passes the deep evidence check" "check_evidence.py found no evidence errors"
+    fi
+done
+run grep -c 'wiki/supplier-prices.md' "$ROOT/examples/trade-business/quoting/skills/price-job/SKILL.md"
+assert_out "the trade example's pricing skill reads the cited prices" "1"
+
 # A standing approval is a yes with an end date.
 printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
 awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"

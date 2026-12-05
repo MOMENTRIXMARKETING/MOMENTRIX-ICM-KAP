@@ -13,8 +13,10 @@ content-pipeline/
 ├── STATE.md                 # the handoff: where the work stands
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
 ├── AGENTS.md                # adapter, a pointer for every other agent
-├── _config/                 # layer 3 rule books: conventions, glossary, voice, style
+├── _config/                 # layer 3 rule books: conventions, glossary, voice, style, grounding
 ├── _log/                    # layer 4b: the ledger and the forge proposals
+├── raw/                     # layer 4a: immutable sources, never edited
+├── wiki/                    # layer 4b: what the desk has learned, cited to raw/
 ├── 01-research/             # stage 1: the question becomes a sourced brief
 │   ├── CONTEXT.md           # layer 2 job card
 │   └── output/              # layer 4b: the brief this stage produced
@@ -30,9 +32,9 @@ content-pipeline/
 
 ## Layers
 
-Layer 0 is this file. Layer 1 is `CONTEXT.md`. Layer 2 is each stage `CONTEXT.md`, the job card. Layer 3 is `_config/`. Layer 4b is every `output/` folder.
+Layer 0 is this file. Layer 1 is `CONTEXT.md`. Layer 2 is each stage `CONTEXT.md`, the job card. Layer 3 is `_config/`. Layer 4a is `raw/`. Layer 4b is `wiki/` and every `output/` folder.
 
-There is no layer 4a here. This workspace has no `raw/`, so it cites its sources inside the brief instead of holding them. Add `raw/` and `wiki/` by re-planning with the wiki archetype when the desk starts keeping what it learns.
+A run still carries its facts in the brief. What outlives the run is filed in `raw/` and compiled into `wiki/`, so the next question on the same subject starts from what the desk already knows. Both were added by re-planning with the wiki archetype.
 
 ## Rules
 

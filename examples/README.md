@@ -1,6 +1,6 @@
 # examples
 
-Five worked instances. Each one is a real workspace on disk, not a description of one, and each passes `scripts/icm-check.sh` clean.
+Five worked instances. Each one is a real workspace on disk, not a description of one, and each passes `scripts/icm-check.sh` clean. Every workspace among them holds a `raw/` capture and a `wiki/` article that cites it, and passes `scripts/check_evidence.py`.
 
 Read an example when a spec sentence is clear but the shape it produces is not.
 
@@ -27,6 +27,7 @@ EXAMPLE data throughout: every name, number and system is invented. Start at [`t
 - **The rows are the folders.** `leads/`, `quoting/`, `scheduling/` and `invoicing/` exist because the sheet lists them. Each holds a job card and a `SOP.md`.
 - **Skills live where they are used.** `quoting/skills/price-job/` serves quoting alone. `skills/send-message/` serves two functions, so it sits at the root.
 - **The agent does not stop to ask.** [`trade-business/GOAL.md`](trade-business/GOAL.md) holds the done lines, three standing approvals with caps and end dates, and the only calls to the owner.
+- **Prices come from evidence.** [`trade-business/wiki/supplier-prices.md`](trade-business/wiki/supplier-prices.md) is compiled from the price sheet filed under `trade-business/raw/incoming/`. The pricing skill reads the article, never memory.
 - **One job, enquiry to paid.** [`trade-business/_log/LOOP-LEDGER.md`](trade-business/_log/LOOP-LEDGER.md) walks it in dated lines, with one miss and one call. [`trade-business/SCORECARD.md`](trade-business/SCORECARD.md) holds the numbers.
 
 ## architect-company: Pattern 24 worked

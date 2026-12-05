@@ -14,6 +14,7 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Added
 
+- Every worked example now carries layers 4a and 4b: `raw/` with a dated capture, `wiki/` with an article that cites it, and the grounding rule book. The trade example prices materials from its cited article. Invented data, labelled EXAMPLE.
 - `docs/audit/build-items.md`: all 45 BUILD items in the CLI contract read against the code.
 - Assertions for every built behaviour the audit found unheld, including a forced backup stamp collision and a manifest with a repeated row.
 - `scripts/icm-secrets.sh` and the `secrets` block in `icm.defaults.json`: a failing scan for key, token and password shaped lines, with an allowlist, a staged mode and a pre-commit hook installer. It names the file, line and pattern and never prints the value. CI runs it on every pull request.
