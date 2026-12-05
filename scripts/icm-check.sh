@@ -207,7 +207,7 @@ icm_init "$TARGET"
 
 if [ -n "$ORCH_MODE" ]; then
     icm_tally_init
-    trap 'icm_cleanup' EXIT INT TERM
+    icm_trap_default
     : > "$ICM_TMPDIR/cli.inputs"
     : > "$ICM_TMPDIR/cli.tools"
     printf '%s' "$INPUT_ARGS" | while IFS= read -r _cli_row; do
@@ -230,7 +230,7 @@ fi
 ICM_ARCHETYPE=$(icm_detect_archetype "$TARGET")
 export ICM_ARCHETYPE
 icm_tally_init
-trap 'icm_cleanup' EXIT INT TERM
+icm_trap_default
 
 printf '# icm-check\n'
 printf 'target:   %s\n' "$TARGET"

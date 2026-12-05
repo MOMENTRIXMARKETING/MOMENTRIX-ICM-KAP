@@ -6,8 +6,15 @@ What changed, newest first. Dates are the day the change merged or, for Unreleas
 
 Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
+### Fixed
+
+- `icm-check.sh` now stops on an interrupt instead of cleaning up and carrying on.
+- The rollback hint quotes the target path, so it survives a path with a space.
+- The routing closure test holds each archetype to its own manifest.
+
 ### Added
 
+- `docs/audit/build-items.md`: all 45 BUILD items in the CLI contract read against the code.
 - `scripts/icm-secrets.sh` and the `secrets` block in `icm.defaults.json`: a failing scan for key, token and password shaped lines, with an allowlist, a staged mode and a pre-commit hook installer. It names the file, line and pattern and never prints the value. CI runs it on every pull request.
 - `STATE.md`, the handoff. Installed by every archetype. Session Start reads it, Session Close step 0 rewrites it. Required sections live in `icm.defaults.json`.
 - Adapters on by default: `AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` install beside `CLAUDE.md`. Each is the same two line pointer in plain markdown, no import syntax.

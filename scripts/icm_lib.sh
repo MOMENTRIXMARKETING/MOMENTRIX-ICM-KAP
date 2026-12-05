@@ -7,7 +7,7 @@
 #   ICM_HOME=$(cd "$ICM_SELF/.." && pwd)
 #   . "$ICM_HOME/scripts/icm_lib.sh"
 #   icm_init "$TARGET"
-#   trap 'icm_cleanup' EXIT INT TERM
+#   icm_trap_default
 #
 # POSIX sh only. No bashisms. Tested with: sh -n scripts/icm_lib.sh
 #

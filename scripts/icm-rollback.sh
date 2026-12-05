@@ -415,7 +415,7 @@ printf '\nok   undone %s   left alone %s\n' "$DONE" "$LEFT"
 if icm_is_git_repo "$TARGET"; then
     if [ -s "$GITMOD" ] || [ -s "$GITNEW" ] || [ -s "$KEPT" ]; then
         printf '\nnote git holds the other copy of the truth. compare what is there now with:\n'
-        printf 'note   git -C %s status --porcelain\n' "$TARGET"
+        printf 'note   git -C "%s" status --porcelain\n' "$TARGET"
     fi
     if [ -s "$KEPT" ]; then
         printf 'note these were kept for you, because you edited them after apply:\n'
