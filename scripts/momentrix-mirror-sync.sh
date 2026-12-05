@@ -1,9 +1,11 @@
 #!/bin/sh
 # MOMENTRIX MIRROR SYNC
-# Desktop/MOMENTRIX -> Dropbox-Momentrix mirror. Additive. Never deletes on
+# Workspace -> mirror folder. Additive. Set ICM_WORKSPACE (the source) and
+# ICM_MIRROR_DIR (the destination). MIRROR_SRC and MIRROR_DEST still win when
+# set. Additive. Never deletes on
 # the mirror side. Local Desktop/MOMENTRIX is the one truth. This only
 # pushes, it never pulls back.
-# rsync is not used: the Dropbox CloudStorage provider breaks its temp
+# rsync is not used: a cloud storage provider can break its temp
 # file rename.
 # POSIX sh only: the scheduled task and this toolkit both invoke these
 # scripts with sh. Newline list, not null delimited: IFS= read -r keeps
@@ -12,15 +14,15 @@
 #
 # On copy failure the exact cp error and a classified errno (EPERM,
 # EACCES, EROFS, or unknown) are logged. A read-only destination is
-# chmod u+w and retried. A Dropbox online-only (dataless) destination
+# chmod u+w and retried. A cloud online-only (dataless) destination
 # that still will not accept the write is reported clearly so a human
 # can make it available offline.
 #
 # Install on the Mac (one line; Desktop is the live copy):
 #   cp scripts/momentrix-mirror-sync.sh ~/Desktop/MOMENTRIX/16-TOOLS/momentrix-mirror-sync.sh && chmod +x ~/Desktop/MOMENTRIX/16-TOOLS/momentrix-mirror-sync.sh
 
-L="${MIRROR_SRC:-$HOME/Desktop/MOMENTRIX}"
-M="${MIRROR_DEST:-$HOME/Library/CloudStorage/Dropbox-Momentrix/Matty Mannion/DESKTOP-MOMENTRIX/MOMENTRIX}"
+L="${MIRROR_SRC:-${ICM_WORKSPACE:-$HOME/Desktop/MOMENTRIX}}"
+M="${MIRROR_DEST:-${ICM_MIRROR_DIR:-$HOME/icm-mirror}}"
 LOG="${MIRROR_LOG:-$L/_log/mirror-sync.log}"
 TS=$(date "+%Y-%m-%d %H:%M")
 
@@ -107,7 +109,7 @@ while IFS= read -r f; do
             COPIED=$((COPIED+1))
             continue
         fi
-        # Dest may be read-only or a Dropbox dataless stub. chmod and retry.
+        # Dest may be read-only or a cloud dataless stub. chmod and retry.
         if [ -e "$t" ]; then
             chmod u+w "$t" 2>/dev/null || true
             if try_cp "$f" "$t"; then
@@ -121,7 +123,7 @@ while IFS= read -r f; do
         _mode=$(dest_mode "$t")
         _msg="FAILCOPY ${f#./}  exit=${_CP_RC:-?} errno=$_eno mode=${_mode:-?} flags=${_flags:-none}  ${_CP_ERR}"
         if is_dataless "$t"; then
-            _msg="FAILCOPY ${f#./}  still dataless after chmod u+w; make the Dropbox copy available offline. exit=${_CP_RC:-?} errno=$_eno mode=${_mode:-?} flags=$_flags  ${_CP_ERR}"
+            _msg="FAILCOPY ${f#./}  still dataless after chmod u+w; make the mirror copy available offline. exit=${_CP_RC:-?} errno=$_eno mode=${_mode:-?} flags=$_flags  ${_CP_ERR}"
         fi
         log_line "$_msg"
         printf '%s\n' "$TS  $_msg" >&2
