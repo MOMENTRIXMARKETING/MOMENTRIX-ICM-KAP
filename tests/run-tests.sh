@@ -806,11 +806,20 @@ wait "$CP1" 2>/dev/null || true
 wait "$CP2" 2>/dev/null || true
 CI=0
 while [ "$CI" -lt 4 ]; do
-    "$SCRIPTS/icm-rollback.sh" "$D" > /dev/null 2>&1 || true
+    "$SCRIPTS/icm-rollback.sh" "$D" > "$WORK/conc.r$CI" 2>&1 || true
     CI=$((CI + 1))
 done
 assert_same "two concurrent applies leave the original CLAUDE.md recoverable" \
     "$D/CLAUDE.md" "$WORK/conc.orig"
+# This race has failed once on CI and never on a desk. When it fails again it
+# prints both applies and every rollback, so the interleave is on the page.
+if ! cmp -s "$D/CLAUDE.md" "$WORK/conc.orig"; then
+    for CF in conc.a conc.b conc.r0 conc.r1 conc.r2 conc.r3; do
+        printf '     | -- %s --\n' "$CF"
+        sed 's/^/     | /' "$WORK/$CF" 2>/dev/null
+    done
+    ls "$D/.icm/backup" 2>/dev/null | sed 's/^/     | run: /'
+fi
 
 # A stamp that is only a whole second is not unique. CLI-CONTRACT 5.2 makes it
 # <UTC>-<pid>, so the run directory name carries a suffix.
