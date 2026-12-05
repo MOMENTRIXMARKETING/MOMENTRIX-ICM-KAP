@@ -3416,6 +3416,44 @@ run "$SCRIPTS/icm-check.sh" --frontmatter "$BD"
 assert_rc "a department skill with no frontmatter fails" 1
 assert_out "the department skill is named by its path" "quoting/skills/price-job/SKILL.md does not open with frontmatter"
 
+# --- secrets: no key, token or password reaches a commit ----------------------
+# Every planted value is built from halves, so this file never matches itself.
+SX=$(fixture "has secrets")
+printf 'key = %s\n' "AKIA""ABCDEFGHIJKLMNOP" > "$SX/a.txt"
+printf 'pass''word = "%s"\n' "abcdefghijklmnop1234" > "$SX/b.env"
+printf -- '-----BEGIN RSA PRIV''ATE KEY-----\n' > "$SX/c.pem"
+printf 'tok''en: "%s"  # icm:not-a-secret\n' "abcdefghijklmnop1234" > "$SX/d.md"
+printf 'plain text, the word password and nothing else\n' > "$SX/f.md"
+run "$SCRIPTS/icm-secrets.sh" "$SX"
+assert_rc "a planted key fails the scan" 1
+assert_out "the access key is named by file, line and pattern" "FAIL a.txt line 1 looks like a secret (aws-access-key)"
+assert_out "an assigned password is caught" "FAIL b.env line 1 looks like a secret (assigned-secret)"
+assert_out "a private key header is caught" "FAIL c.pem line 1 looks like a secret (private-key)"
+assert_not_out "a marked line is allowed" "d.md"
+assert_not_out "plain prose is not a secret" "f.md"
+assert_not_out "the scan never prints the value it found" "ABCDEFGHIJKLMNOP"
+rm -f "$SX/a.txt" "$SX/b.env" "$SX/c.pem"
+run "$SCRIPTS/icm-secrets.sh" "$SX"
+assert_rc "a clean tree passes the scan" 0
+run "$SCRIPTS/icm-secrets.sh" "$ROOT"
+assert_rc "the toolkit itself holds no secret shaped line" 0
+if command -v git >/dev/null 2>&1; then
+    ( cd "$SX" && git init -q . && git add f.md ) >/dev/null 2>&1
+    printf 'key = %s\n' "AKIA""ABCDEFGHIJKLMNOP" > "$SX/a.txt"
+    run "$SCRIPTS/icm-secrets.sh" --staged "$SX"
+    assert_rc "an unstaged secret does not fail a staged scan" 0
+    ( cd "$SX" && git add a.txt ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-secrets.sh" --staged "$SX"
+    assert_rc "a staged secret fails the staged scan" 1
+    run "$SCRIPTS/icm-secrets.sh" --install-hook "$SX"
+    assert_out "the hook installs" "ok   pre-commit hook installed"
+    ( cd "$SX" && git -c user.email=example@example.invalid -c user.name=EXAMPLE commit -q -m x ) >/dev/null 2>&1
+    RC=$?
+    assert_rc "the hook blocks a commit that stages a secret" 1
+    run "$SCRIPTS/icm-secrets.sh" --install-hook "$SX"
+    assert_out "an existing hook is kept, never overwritten" "already exists and was kept"
+fi
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"

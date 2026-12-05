@@ -25,3 +25,5 @@ Append only. One line per event.
 - 2026-12-05 worked example run 1: FAIL 7, nested business index not read as a router. Fixed. Run 2: PASS 710, FAIL 3 (root only cases). icm-check FAIL 0, every example FAIL 0.
 - 2026-12-05 a force push to restart the old branch was refused. Workaround: a new branch from main. No history rewritten.
 - 2026-12-05 next move: one ledger with typed lines, then the secrets scan. Floor 5 waits on the owner naming the real business.
+- 2026-12-05 pull request 30 merged by squash at a green head, on the owner's order.
+- 2026-12-05 secrets scan built on a fresh branch. A planted key fails the scan, the hook blocks the commit, the value is never printed.
