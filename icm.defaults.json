@@ -39,6 +39,7 @@
   ],
   "required_sections": {
     "IDENTITY.md":     ["## Workspace Map", "## Rules"],
+    "STATE.md":        ["## In Flight", "## Next Action", "## Blockers", "## Decisions Waiting", "## Last Agent"],
     "CONTEXT.root.md": ["## Routing", "## Session Start", "## Session Close", "## Rule Books"],
     "CONTEXT.stage.md":["## Purpose", "## Inputs", "## Process", "## Outputs", "## Routing"],
     "_config/conventions.md":     ["## Quick Reference", "## One Home Per Fact", "## Where A Learned Thing Lives", "## When a rule is wrong"],
@@ -53,6 +54,11 @@
   },
   "orchestra": {
     "stage_required_sections": ["## Purpose", "## Inputs", "## Process", "## Outputs", "## Routing", "## Preflight"]
+  },
+  "adapters": {
+    "note": "An adapter is a pointer. Over this many chars it is holding rules, and the checker fails it.",
+    "files": ["AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"],
+    "ceiling_chars": 600
   },
   "frontmatter": {
     "required_keys": ["name", "description"],

@@ -31,7 +31,7 @@
 
 ## Session Start
 
-1. Read `IDENTITY.md`. That is layer 0 and it is the map of this workspace.
+1. Read `IDENTITY.md`. That is layer 0 and it is the map of this workspace. Then read `STATE.md`: where the last agent left the work.
 2. Match your task to one semantic Routing row. If no unique row fits, ask and write nothing. Routing-table order is execution authority; numeric prefixes are filing aids.
 3. Follow the resolved route to the job card. NEXT selects work, LOAD names a prerequisite rather than a routing hop, and REWORK returns to an earlier card in table order.
 4. If external input is needed, use the pipeline's optional `00-intake`. Only that card declares `@NAME`; bind each name to existing workspace material with `--input NAME=PATH`, never inline content, credential files, or secret stores.
@@ -58,14 +58,15 @@ For Orchestra, preflight, graph, ambiguity, MISSING, and refusal write nothing. 
 
 ## Session Close
 
-Before your last reply of any task, do these four, in order. Skipping one is itself a miss, sev 2. Log it.
+Before your last reply of any task, do step 0, then these four, in order. Skipping one is itself a miss, sev 2. Log it.
 
+0. **State.** Rewrite `STATE.md`: what is in flight, the next action, blockers, decisions waiting, who you are and today's date. The next agent, on any model, starts from that file. A host with no `STATE.md` skips this step.
 1. **Miss check.** Did you ask for something already available, get corrected by hand, skip a step in your instructions, ship output that needed rework, or run when you should not have (or not run when you should)? Each one is one miss line in `_log/LOOP-LEDGER.md`, shape in that file. Name the rule book, job card or skill at fault, never a person. Name the mechanism, not the feeling. Grep first: a fault already open on that path is not logged twice. A fault that returns after a patch is logged with `RECURRENCE:` in front. Log it even when you recovered. No misses, write nothing.
 2. **Use line.** One per skill or job card this task ran under.
 3. **Placement question.** Did this task produce a procedure, rule or fact that nothing on disk holds? Do not create it. Append a proposal of kind `new` to `_log/FORGE-PROPOSALS.md` at the path `_config/conventions.md` gives it under Where A Learned Thing Lives, and stop. A human naming the id is what creates it.
 4. **Task line.** Close against the job card, then append the task line and any call lines.
 
-Sub agents carry these four steps too. One that cannot write files reports its lines in its final message and the caller appends them. One ledger per workspace, never one per agent.
+Sub agents carry these steps too. One that cannot write files reports its lines in its final message and the caller appends them. One ledger per workspace, never one per agent.
 
 ## Orchestra View
 

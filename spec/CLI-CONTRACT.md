@@ -196,8 +196,8 @@ Report only. Never writes inside the target. **KEEP.** This includes every Orche
 | `self` | `--self` | `sh -n`, the bashism sweep, defaults parse, banned frontmatter keys |
 | `frontmatter` | `--frontmatter` | `skills/<name>/SKILL.md` keys and name-equals-dirname |
 | `budgets` | `--budgets` | legacy character and line ceilings plus ordered `path_budgets` rules from `icm.defaults.json`; first path match wins |
-| `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it |
-| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree |
+| `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it. Every file in `adapters.files` that exists mentions `IDENTITY.md` and the Session Close and stays under `adapters.ceiling_chars`, else FAIL. No such file at all is a WARN |
+| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), and no file's `review_by` frontmatter date has passed (WARN) |
 | `sections` | `--sections` | required sections from `icm.defaults.json` |
 | `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note |
 | `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail |
@@ -450,6 +450,16 @@ inside the success branches, and relabel the block: `git clean` is not verificat
 **BUILD.** When a file is kept, name the decision. `note <path> was kept because you edited it.
 keep it, or delete it by hand and rerun to close the run.` The current message says "rerun
 after you decide" without naming a decision, and rerunning changes nothing.
+
+### 3.5a `icm-exit-gate.sh`
+
+```
+usage: icm-exit-gate.sh <base-ref> [target-dir]
+```
+
+Report only. Needs git. Fails, exit 1, when the commits since the base ref change files under
+the target and add no line to `log.ledger` and no file under `log.closes`. Exit 0 when the close
+is on record or nothing changed, 2 on usage or environment. CI runs it on every pull request.
 
 ### 3.6 `icm-loop.sh`
 
@@ -803,6 +813,11 @@ The archetype names match `skills/icm-scaffold/SKILL.md` exactly. There are thre
 |---|---|---|---|---|
 | `IDENTITY.md` | create | yes | yes | yes |
 | `CONTEXT.md` | create | yes | yes | yes |
+| `STATE.md` | create | yes | yes | yes |
+| `AGENTS.md` | create | yes | yes | yes |
+| `GEMINI.md` | create | yes | yes | yes |
+| `.cursorrules` | create | yes | yes | yes |
+| `.github/copilot-instructions.md` | create | yes | yes | yes |
 | `_config/conventions.md` | create | yes | yes | yes |
 | `_config/glossary.md` | create | yes | yes | yes |
 | `_config/voice.md` | create | yes | yes | yes |
@@ -1224,9 +1239,10 @@ back.
 the adapter file. `icm-check.sh --adapters` fails exactly that shape twice, in a skill whose
 frontmatter promises it refuses to report success while the check fails. Rewrite the rule to
 match `icm_body_claude_block`: `CLAUDE.md` is an alias, not a copy. It carries `@IDENTITY.md`
-and `@CONTEXT.md` inside the icm markers and nothing else. The looser adapters, `AGENTS.md`,
-`GEMINI.md`, `.cursorrules` and `.windsurfrules`, need only mention `IDENTITY.md`; say which
-form each takes.
+and `@CONTEXT.md` inside the icm markers and nothing else. Every other adapter is the pointer
+`icm_body_adapter` writes: it names `IDENTITY.md`, `CONTEXT.md`, `STATE.md` and the Session
+Close, holds no rule, and is installed by default. The check fails one that grows past
+`adapters.ceiling_chars`.
 
 ---
 

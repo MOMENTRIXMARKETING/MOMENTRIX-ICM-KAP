@@ -2978,6 +2978,106 @@ done
 
 # ---------------------------------------------------------------- the tally --
 
+# ------------------------------------------------- one front door (phase 0) --
+# Any agent, on any harness, walks in one door and leaves a handoff. The
+# install writes the pointers and STATE.md, the check fails an adapter that
+# grew rules, warns on a stale handoff or a passed review_by, and the exit
+# gate fails a branch that changed files and never closed.
+
+printf '\n%s\n' '-- one front door --'
+
+FD=$(fixture "front door")
+run "$SCRIPTS/icm-plan.sh" --quiet "$FD"
+run "$SCRIPTS/icm-apply.sh" "$FD"
+for FD_A in AGENTS.md GEMINI.md .cursorrules .github/copilot-instructions.md; do
+    assert_file "a fresh install writes the $FD_A adapter" "$FD/$FD_A"
+    run grep -c 'Session Close' "$FD/$FD_A"
+    assert_out "$FD_A points at the Session Close" "1"
+done
+assert_file "a fresh install writes STATE.md" "$FD/STATE.md"
+run grep -c 'STATE.md' "$FD/CONTEXT.md"
+assert_out "the installed CONTEXT.md names STATE.md at start and close" "2"
+run "$SCRIPTS/icm-check.sh" "$FD"
+assert_rc "a fresh install with adapters and STATE.md checks clean" 0
+assert_out "a fresh install raises no warning" "warn 0   FAIL 0"
+
+{ cat "$FD/AGENTS.md"; i=0; while [ "$i" -lt 12 ]; do printf 'Rule %s: always do the thing this adapter should never be telling you to do.\n' "$i"; i=$((i + 1)); done; } > "$FD/AGENTS.tmp"
+mv "$FD/AGENTS.tmp" "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "an adapter that grew rules fails the check" 1
+assert_out "the grown adapter is named with the ceiling" "adapter ceiling: it holds rules"
+
+printf 'Read IDENTITY.md, then CONTEXT.md.\n' > "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "an adapter that skips the Session Close fails the check" 1
+assert_out "the missing exit pointer is named" "AGENTS.md skips the Session Close pointer"
+
+printf 'Read IDENTITY.md first, then CONTEXT.md. Before your last reply, run the Session Close in CONTEXT.md.\n' > "$FD/AGENTS.md"
+run "$SCRIPTS/icm-check.sh" --adapters "$FD"
+assert_rc "a two line pointer adapter passes" 0
+
+printf '| 2026-03-02 | Use | icm-log | skills/icm-log/SKILL.md | a task | ok | 0 |\n' >> "$FD/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_rc "a stale handoff warns, it does not fail" 0
+assert_out "a ledger line with no STATE date is called out" "STATE.md carries no Updated date"
+sed 's/^- Updated: .*/- Updated: 2026-03-01/' "$FD/STATE.md" > "$FD/STATE.tmp" && mv "$FD/STATE.tmp" "$FD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a STATE.md older than the ledger is stale" "STATE.md was updated 2026-03-01, the ledger's newest line is 2026-03-02: the handoff is stale"
+sed 's/^- Updated: .*/- Updated: 2026-03-02/' "$FD/STATE.md" > "$FD/STATE.tmp" && mv "$FD/STATE.tmp" "$FD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a STATE.md as new as the ledger is ok" "ok   STATE.md (2026-03-02) is as new as the ledger (2026-03-02)"
+assert_out "an up to date handoff raises no warning" "warn 0   FAIL 0"
+
+mkdir -p "$FD/notes"
+printf -- '---\nname: old fact\nlast_verified: 2020-01-01\nreview_by: 2020-06-01\n---\n\nAn old fact.\n' > "$FD/notes/old fact.md"
+printf -- '---\nname: live fact\nreview_by: 2999-01-01\n---\n\nA live fact.\n' > "$FD/notes/live.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a file past its review_by date warns" "warn notes/old fact.md passed its review_by date (2020-06-01)"
+assert_not_out "a file inside its review_by date does not warn" "notes/live.md passed"
+
+if command -v git >/dev/null 2>&1; then
+    EG=$(fixture "exit gate")
+    (
+        cd "$EG" || exit 1
+        git init -q . && git config user.email t@example.invalid && git config user.name t
+        git config commit.gpgsign false
+        mkdir _log && printf '# LOOP LEDGER\n\n## Lines\n' > _log/LOOP-LEDGER.md
+        printf 'one\n' > work.md
+        git add -A && git commit -q -m base && git branch base
+        printf 'two\n' >> work.md && git commit -q -am work
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate fails a change with no ledger line" 1
+    assert_out "the unclosed change is named" "FAIL 1 file(s) changed since base and nothing was added"
+    (
+        cd "$EG" || exit 1
+        printf '| 2026-03-02 | Use | x | y | z | ok | 0 |\n' >> _log/LOOP-LEDGER.md
+        git commit -q -am close
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate passes once the ledger line is added" 0
+    (
+        cd "$EG" || exit 1
+        git checkout -q -b closes base
+        printf 'three\n' >> work.md
+        mkdir -p _log/closes && printf '| 2026-03-03 | Use | x | y | z | ok | 0 |\n' > _log/closes/2026-03-03-bot-work.md
+        git add -A && git commit -q -m both
+    ) >/dev/null 2>&1
+    run "$SCRIPTS/icm-exit-gate.sh" base "$EG"
+    assert_rc "the exit gate accepts a close file in place of a ledger append" 0
+    run "$SCRIPTS/icm-exit-gate.sh" closes "$EG"
+    assert_rc "the exit gate passes when nothing changed" 0
+    run "$SCRIPTS/icm-exit-gate.sh" no-such-ref "$EG"
+    assert_rc "the exit gate exits 2 on a base ref that does not resolve" 2
+else
+    printf 'note no git here, the exit gate tests were skipped\n'
+fi
+
+# The pattern is built from halves so this file does not match itself.
+PP_PAT="drop""box|mac""book|man""nion"
+run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"
+assert_rc "no personal path, machine name or owner name is left in the repo" 1
+
 printf '\n%s\n' '-- summary --'
 printf 'PASS %s / FAIL %s\n' "$PASSN" "$FAILN"
 

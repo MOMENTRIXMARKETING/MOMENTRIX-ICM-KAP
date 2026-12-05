@@ -1425,6 +1425,11 @@ icm_manifest() {
     cat <<'ICM_MANIFEST' | while read -r _mf_role _mf_path _mf_tier; do
 create IDENTITY.md quick
 create CONTEXT.md quick
+create STATE.md quick
+create AGENTS.md quick
+create GEMINI.md quick
+create .cursorrules quick
+create .github/copilot-instructions.md quick
 create _config/conventions.md quick
 create _config/glossary.md quick
 create _config/voice.md quick
@@ -1484,6 +1489,8 @@ icm_tree_note() {
         IDENTITY.md) printf '# layer 0 - you are here\n' ;;
         CONTEXT.md)  printf '# layer 1 - routing\n' ;;
         CLAUDE.md)   printf '# adapter - aliases IDENTITY.md\n' ;;
+        STATE.md)    printf '# the handoff - where the work stands\n' ;;
+        AGENTS.md|GEMINI.md|.cursorrules) printf '# adapter - points at IDENTITY.md\n' ;;
         _config)     printf '# layer 3 - rule books\n' ;;
         raw)         printf '# layer 4a - immutable sources\n' ;;
         wiki)        printf '# layer 4b - compiled knowledge\n' ;;
@@ -1719,10 +1726,11 @@ If the job is not in the table, the table is incomplete. Say so before you impro
 
 1. Read `IDENTITY.md`. That is the map.
 2. Read this file. Pick the row that matches the job.
-3. Read the job card the row points to, and the rule book in the Load first column.
-4. Inspect the derived workflow and backlinks with: sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-view .
-5. Do the work. Nothing else loads unless the job card says to load it.
-6. Run Session Close only after actual execution. Read-only preflight, graph, ambiguity, MISSING, and refusal write nothing and skip it.
+3. Read `STATE.md`. That is where the last agent left the work.
+4. Read the job card the row points to, and the rule book in the Load first column.
+5. Inspect the derived workflow and backlinks with: sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-view .
+6. Do the work. Nothing else loads unless the job card says to load it.
+7. Run Session Close only after actual execution. Read-only preflight, graph, ambiguity, MISSING, and refusal write nothing and skip it.
 
 For Orchestra, a run permits declared Outputs and close entries in the existing `_log/LOOP-LEDGER.md` only. Placement proposals are reported for separate human handling, never written during the run.
 ICM_EOF
@@ -1756,14 +1764,15 @@ icm_body_session_close() {
     cat <<'ICM_EOF'
 ## Session Close
 
-Before your last reply of any task, do these four, in order. Skipping one is itself a miss, sev 2. Log it.
+Before your last reply of any task, do step 0, then these four, in order. Skipping one is itself a miss, sev 2. Log it.
 
+0. **State.** Rewrite `STATE.md`: what is in flight, the next action, blockers, decisions waiting, who you are and today's date. The next agent, on any model, starts from that file. A host with no `STATE.md` skips this step.
 1. **Miss check.** Did you ask for something already available, get corrected by hand, skip a step in your instructions, ship output that needed rework, or run when you should not have (or not run when you should)? Each one is one miss line in `_log/LOOP-LEDGER.md`, shape in that file. Name the rule book, job card or skill at fault, never a person. Name the mechanism, not the feeling. Grep first: a fault already open on that path is not logged twice. A fault that returns after a patch is logged with `RECURRENCE:` in front. Log it even when you recovered. No misses, write nothing.
 2. **Use line.** One per skill or job card this task ran under.
 3. **Placement question.** Did this task produce a procedure, rule or fact that nothing on disk holds? Do not create it. Append a proposal of kind `new` to `_log/FORGE-PROPOSALS.md` at the path `_config/conventions.md` gives it under Where A Learned Thing Lives, and stop. A human naming the id is what creates it.
 4. **Task line.** Close against the job card, then append the task line and any call lines.
 
-Sub agents carry these four steps too. One that cannot write files reports its lines in its final message and the caller appends them. One ledger per workspace, never one per agent.
+Sub agents carry these steps too. One that cannot write files reports its lines in its final message and the caller appends them. One ledger per workspace, never one per agent.
 ICM_EOF
 }
 
@@ -2213,6 +2222,47 @@ A proposal with no evidence column is not a proposal, it is an opinion. Give it 
 ICM_EOF
 }
 
+# One pointer body for every harness that is not Claude Code. Plain markdown,
+# no import syntax, so any agent that can read a file can follow it. It holds
+# no rule: the checker fails an adapter that grows one.
+icm_body_adapter() {
+    cat <<'ICM_EOF'
+Read `IDENTITY.md` first, then `CONTEXT.md`, then `STATE.md`, then the job card in the folder you are working in. Nothing else loads by default.
+Before your last reply, run the Session Close in `CONTEXT.md`. This file is a pointer and holds no rules.
+ICM_EOF
+}
+
+# The handoff. Session Start reads it, Session Close step 0 rewrites it. It
+# holds where the work stands and nothing else: history is the ledger's.
+icm_body_state() {
+    _bs_target=$(icm_abspath "$1")
+    printf '%s\n\n' "# $(basename "$_bs_target") - State"
+    cat <<'ICM_EOF'
+Where the work stands. Read at Session Start, rewritten at Session Close step 0. Keep it short: what happened lives in `_log/LOOP-LEDGER.md`, never here.
+
+## In Flight
+
+- nothing yet
+
+## Next Action
+
+- none set
+
+## Blockers
+
+- none
+
+## Decisions Waiting
+
+- none
+
+## Last Agent
+
+- Updated: not yet
+- Agent: none, fresh install
+ICM_EOF
+}
+
 icm_body_claude_block() {
     cat <<ICM_EOF
 $ICM_BEGIN
@@ -2220,7 +2270,7 @@ $ICM_BEGIN
 @IDENTITY.md
 @CONTEXT.md
 
-Read IDENTITY.md first, then CONTEXT.md, then the job card in the folder you are working in. Nothing else loads by default. Before your last reply, run the Session Close in CONTEXT.md.
+Read IDENTITY.md first, then CONTEXT.md, then STATE.md, then the job card in the folder you are working in. Nothing else loads by default. Before your last reply, run the Session Close in CONTEXT.md.
 $ICM_END
 ICM_EOF
 }
@@ -2240,7 +2290,7 @@ ICM_EOF
 # governs that path, or nothing when the path carries no section contract.
 icm_sections_key() {
     case "$1" in
-        CLAUDE.md|.gitignore) : ;;
+        CLAUDE.md|.gitignore|AGENTS.md|GEMINI.md|.cursorrules|.github/copilot-instructions.md) : ;;
         IDENTITY.md)          printf 'IDENTITY.md\n' ;;
         CONTEXT.md)           printf 'CONTEXT.root.md\n' ;;
         */CONTEXT.md)         printf 'CONTEXT.stage.md\n' ;;
@@ -2292,6 +2342,8 @@ icm_render() {
     case "$1" in
         IDENTITY.md)              icm_body_identity "$2" ;;
         CONTEXT.md)               icm_body_context_root "$2" ;;
+        STATE.md)                 icm_body_state "$2" ;;
+        AGENTS.md|GEMINI.md|.cursorrules|.github/copilot-instructions.md) icm_body_adapter ;;
         _config/conventions.md)   icm_body_conventions ;;
         _config/glossary.md)      icm_body_glossary ;;
         _config/voice.md)         icm_body_voice ;;
@@ -2458,6 +2510,8 @@ icm_reason() {
     case "$2" in
         IDENTITY.md)  printf 'layer 0 identity, absent\n' ;;
         CONTEXT.md)   printf 'layer 1 routing, absent\n' ;;
+        STATE.md)     printf 'handoff state, absent\n' ;;
+        AGENTS.md|GEMINI.md|.cursorrules|.github/copilot-instructions.md) printf 'adapter, a pointer to IDENTITY.md, absent\n' ;;
         _config/*)    printf 'layer 3 rule book, absent\n' ;;
         raw/*)        printf 'layer 4a job card, absent\n' ;;
         wiki/*)       printf 'layer 4b knowledge, absent\n' ;;

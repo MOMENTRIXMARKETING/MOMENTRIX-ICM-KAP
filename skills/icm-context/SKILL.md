@@ -127,6 +127,7 @@ For each folder that warrants one:
 - **Declare capabilities and scope.** Orchestra stage cards carry Preflight rows for `Tool`, `Skill`, `No touch`, or the standalone `None` declaration. Tool and Skill versions are exact. No touch means no read and no write. Inputs define read scope and Outputs define write scope.
 - **Keep external input at intake.** Optional `00-intake` is first in its pipeline and is the only card whose Inputs may contain `@NAME`. Positive stages use declared workspace inputs. Never rename or renumber intake from this skill.
 - **Separate workflow from knowledge.** Inputs and Load first derive LOAD dependencies, NEXT is control flow, and REWORK is backward repair. Ordinary Markdown links elsewhere are knowledge links and may be informational cycles. Do not impose a blanket one-way reference ban or create a stored graph or backlink index.
+- **Write the exit duties.** The last Process step of every card says: on the way out, rewrite the root `STATE.md` and append the Session Close ledger lines. A card with no exit leaves the next agent blind.
 - **Stay under the ceiling** in `$ICM_HOME/spec/budgets.md`. A card over budget is a failing card, and the fix is cutting it, never raising the budget.
 - **Three to five routing rows.** Cover the common tasks. A routing table that covers everything covers nothing.
 - Lowercase folder names. No em dashes.

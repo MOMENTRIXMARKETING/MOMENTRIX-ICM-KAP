@@ -313,6 +313,10 @@ from your tree.
 your project
   IDENTITY.md               layer 0, where am I                      every archetype
   CONTEXT.md                layer 1, where do I go                   every archetype
+  STATE.md                  the handoff, where the work stands       every archetype
+  AGENTS.md, GEMINI.md      adapters, a two line pointer each        every archetype
+  .cursorrules              adapter, the same pointer                every archetype
+  .github/copilot-instructions.md  adapter, the same pointer         every archetype
   _config/conventions.md    layer 3, naming and folder shapes        every archetype
   _config/glossary.md       layer 3, your terms, one meaning each    every archetype
   _config/voice.md          layer 3, audience, tone, evidence bar    every archetype

@@ -24,8 +24,8 @@ Generic checks (the default and --all select these eleven, never Orchestra):
   --self          shell layer: sh -n, bashism sweep, defaults parse
   --frontmatter   skills/<name>/SKILL.md frontmatter and naming
   --budgets       character and line ceilings from budgets and path_budgets
-  --adapters      CLAUDE.md is an alias of IDENTITY.md, not a copy of it
-  --drift         the workspace map in IDENTITY.md covers the real tree
+  --adapters      CLAUDE.md aliases IDENTITY.md; every other adapter is a pointer, never a rule file
+  --drift         the map covers the real tree; STATE.md keeps up with the ledger; review_by dates hold
   --sections      required sections per icm.defaults.json
   --routes        every routing-table target in a CONTEXT.md exists on disk
   --links         every relative Markdown and wiki link in every .md resolves on disk
@@ -674,15 +674,94 @@ c_adapters() {
             fi
         fi
     fi
-    for _ad_o in AGENTS.md GEMINI.md .cursorrules .windsurfrules; do
-        if [ -f "$TARGET/$_ad_o" ]; then
-            if grep -q -F 'IDENTITY.md' "$TARGET/$_ad_o"; then
-                icm_ok "$_ad_o points at IDENTITY.md"
-            else
-                icm_warn "$_ad_o exists but never mentions IDENTITY.md, that adapter will drift"
-            fi
+    # Every other harness gets a pointer, never a rule file. The list and the
+    # ceiling are icm.defaults.json adapters.files and adapters.ceiling_chars.
+    _ad_list="$ICM_TMPDIR/adlist"
+    icm_json_list "$ICM_DEFAULTS" adapters.files > "$_ad_list" 2>/dev/null || : > "$_ad_list"
+    _ad_ceil=$(icm_json_get "$ICM_DEFAULTS" adapters.ceiling_chars 2>/dev/null) || _ad_ceil=600
+    _ad_seen=0
+    while IFS= read -r _ad_o; do
+        [ -n "$_ad_o" ] || continue
+        [ -f "$TARGET/$_ad_o" ] || continue
+        _ad_seen=$((_ad_seen + 1))
+        _ad_bad=0
+        if ! grep -q -F 'IDENTITY.md' "$TARGET/$_ad_o"; then
+            icm_fail "$_ad_o never mentions IDENTITY.md, so it is not a pointer and it will drift"
+            _ad_bad=1
         fi
-    done
+        if ! grep -q -F 'Session Close' "$TARGET/$_ad_o"; then
+            icm_fail "$_ad_o skips the Session Close pointer, an agent entering through it leaves no trace"
+            _ad_bad=1
+        fi
+        _ad_n=$(icm_chars "$TARGET/$_ad_o")
+        if [ "$_ad_n" -gt "$_ad_ceil" ]; then
+            icm_fail "$_ad_o is $_ad_n chars, over the $_ad_ceil adapter ceiling: it holds rules. Move them to IDENTITY.md or a rule book and leave the pointer"
+            _ad_bad=1
+        fi
+        [ "$_ad_bad" -eq 1 ] || icm_ok "$_ad_o is a pointer to IDENTITY.md and the Session Close"
+    done < "$_ad_list"
+    if [ "$_ad_seen" -eq 0 ]; then
+        icm_warn "no adapter besides CLAUDE.md: an agent on any other harness has no front door. Add AGENTS.md, a two line pointer"
+    fi
+}
+
+# The handoff and the shelf life. STATE.md is where the work stands; when the
+# ledger holds a newer line than its Updated date, the last agent left without
+# writing the handoff. review_by is a date a fact promised to be re-read by.
+c_state() {
+    printf '%s\n' '-- state --'
+    [ -f "$TARGET/IDENTITY.md" ] || return 0
+    _st_f="$TARGET/STATE.md"
+    if [ ! -f "$_st_f" ]; then
+        icm_warn "no STATE.md: nothing tells the next agent where the work stands"
+    else
+        sections_of "$_st_f" "required_sections.STATE.md"
+        _st_up=$(sed -n 's/^- Updated: *\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$_st_f" | head -n 1)
+        _st_led=$(icm_json_get "$ICM_DEFAULTS" log.ledger 2>/dev/null) || _st_led="_log/LOOP-LEDGER.md"
+        _st_cls=$(icm_json_get "$ICM_DEFAULTS" log.closes 2>/dev/null) || _st_cls="_log/closes"
+        _st_new=$(
+            {
+                [ -f "$TARGET/$_st_led" ] && cat "$TARGET/$_st_led"
+                if [ -d "$TARGET/$_st_cls" ]; then
+                    for _st_c in "$TARGET/$_st_cls"/*.md; do
+                        [ -f "$_st_c" ] && cat "$_st_c"
+                    done
+                fi
+            } 2>/dev/null \
+                | sed -n 's/^| \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) |.*/\1/p' \
+                | sort | tail -n 1
+        )
+        if [ -z "$_st_new" ]; then
+            icm_ok "STATE.md has no ledger line to fall behind"
+        elif [ -z "$_st_up" ]; then
+            icm_warn "STATE.md carries no Updated date and the ledger's newest line is $_st_new: Session Close step 0 was skipped"
+        elif [ "$(printf '%s\n%s\n' "$_st_up" "$_st_new" | sort | head -n 1)" = "$_st_up" ] && [ "$_st_up" != "$_st_new" ]; then
+            icm_warn "STATE.md was updated $_st_up, the ledger's newest line is $_st_new: the handoff is stale"
+        else
+            icm_ok "STATE.md ($_st_up) is as new as the ledger ($_st_new)"
+        fi
+    fi
+    _st_today=$(icm_today)
+    _st_md="$ICM_TMPDIR/stmd"
+    icm_walk_md "$TARGET" > "$_st_md"
+    _st_dated=0
+    _st_late=0
+    while IFS= read -r _st_r; do
+        [ -n "$_st_r" ] || continue
+        _st_rb=$(icm_fm_get "$TARGET/$_st_r" review_by 2>/dev/null) || _st_rb=""
+        case "$_st_rb" in
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) continue ;;
+        esac
+        _st_dated=$((_st_dated + 1))
+        if [ "$(printf '%s\n%s\n' "$_st_rb" "$_st_today" | sort | head -n 1)" = "$_st_rb" ] && [ "$_st_rb" != "$_st_today" ]; then
+            icm_warn "$_st_r passed its review_by date ($_st_rb): verify it, or archive it with a superseded-by pointer"
+            _st_late=$((_st_late + 1))
+        fi
+    done < "$_st_md"
+    if [ "$_st_dated" -gt 0 ] && [ "$_st_late" -eq 0 ]; then
+        icm_ok "all $_st_dated file(s) carrying review_by are inside their date"
+    fi
 }
 
 c_drift() {
@@ -1101,7 +1180,7 @@ if [ "$D_SELF"  -eq 1 ]; then c_self;         fi
 if [ "$D_FM"    -eq 1 ]; then c_frontmatter;  fi
 if [ "$D_BUD"   -eq 1 ]; then c_budgets;      fi
 if [ "$D_ADP"   -eq 1 ]; then c_adapters;     fi
-if [ "$D_DRIFT" -eq 1 ]; then c_drift;        fi
+if [ "$D_DRIFT" -eq 1 ]; then c_drift; c_state; fi
 if [ "$D_SEC"   -eq 1 ]; then c_sections;     fi
 if [ "$D_ROUTE" -eq 1 ]; then c_routes;       fi
 if [ "$D_LINK"  -eq 1 ]; then c_links;        fi
