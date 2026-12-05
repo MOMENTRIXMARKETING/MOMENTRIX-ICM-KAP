@@ -157,3 +157,5 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-10-24 | S02c path keys are confined to the workspace | 2 | ship date | 3 | 0/2/0/0 | 0 | none | scripts/icm_lib.sh |
 | 2026-10-24 | S02c fix round, never_write match at use ignores case, the task placeholder in non-negotiable 5 | 2 | ship date | 1 | 0/0/2/0 | 0 | none | scripts/icm_lib.sh |
 | 2026-10-24 | S02c second fix round, a last part that is a symlink or a folder is refused | 2 | ship date | 1 | 0/0/1/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | path keys confined, ported from pull request 21 | ok | 0 |
+| 2026-12-05 | path keys confined: a workspace config can no longer point the loop's ledger or index outside the workspace or over a git hook; ported from pull request 21 onto main | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |

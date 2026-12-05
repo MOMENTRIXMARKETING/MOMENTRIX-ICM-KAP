@@ -8,6 +8,7 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Fixed
 
+- Path keys are confined: every `log.` value in a workspace `icm.defaults.json` is held inside the workspace at load and at use. Before this a committed config could make `icm-loop.sh` read or write outside the workspace, or over a git hook.
 - `icm-check.sh` now stops on an interrupt instead of cleaning up and carrying on.
 - The rollback hint quotes the target path, so it survives a path with a space.
 - The routing closure test holds each archetype to its own manifest.
