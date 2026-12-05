@@ -20,7 +20,7 @@ Run 2026-12-05 against `main` after pull request 31. `spec/CLI-CONTRACT.md` carr
 
 ## Built and still untested
 
-These behaviours exist and no assertion in `tests/run-tests.sh` holds them: apply printing the closing check summary, rollback's git note listing only what it touched, apply refusing a backup stamp that exists, rollback stopping at the first FAIL for a path, the survey table in plan's report.
+Two behaviours exist and no assertion in `tests/run-tests.sh` holds them: apply refusing a backup stamp that already exists, and rollback stopping at the first FAIL for a path. Both need a forced collision to reach. The other three found by the audit (the survey table, apply's closing check summary, rollback's hint) are asserted now.
 
 ## Drift in the contract's own text
 

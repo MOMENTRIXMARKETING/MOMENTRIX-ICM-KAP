@@ -4,12 +4,12 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 29, 30 and 31 merged 2026-12-05. The contract audit and its three fixes are on a `claude/contract-cleanup` branch, waiting on a pull request and CI.
+- Pull requests 29 to 32 merged 2026-12-05. Assertions for three unasserted behaviours are on a `claude/untested-behaviours` branch, waiting on a pull request and CI.
 
 ## Next Action
 
-- Tests for the five built and untested behaviours in `docs/audit/build-items.md`.
-- One ledger with typed lines waits on a human yes: it changes the ledger shape every installed workspace holds.
+- Everything left in `ROADMAP.md` that needs no ruling is large: the library split, example depth. Start with example depth.
+- One ledger with typed lines and numeric prefix removal wait on a human yes.
 - Floor line 5 of `GOAL.md` needs a human to name the real business and sign in its accounts. By 2027-01-16.
 
 ## Blockers

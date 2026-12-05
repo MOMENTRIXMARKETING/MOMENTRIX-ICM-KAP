@@ -142,3 +142,5 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | secrets scan: named patterns and an allowlist in the defaults file, staged mode, hook installer, CI step | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-secrets.sh |
 | 2026-12-05 | Use | scripts | scripts/CONTEXT.md | contract audit and three fixes | ok | 0 |
 | 2026-12-05 | contract audit: 45 BUILD items read against the code, 42 built, 3 partial closed | 2 | customer result | 1 | 0/0/0/1 | 0 | none | docs/audit/build-items.md |
+| 2026-12-05 | Use | tests | tests/run-tests.sh | assertions for three built and unasserted behaviours | ok | 0 |
+| 2026-12-05 | three unasserted behaviours now held by the harness: survey table, apply's check summary, rollback's hint | 2 | customer result | 1 | 0/0/0/0 | 0 | none | tests/run-tests.sh |
