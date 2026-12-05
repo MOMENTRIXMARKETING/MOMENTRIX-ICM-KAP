@@ -3345,6 +3345,24 @@ run "$SCRIPTS/icm-apply.sh" "$BD"
 run "$SCRIPTS/icm-check.sh" "$BD"
 assert_out "builder: the grown business still checks clean" "FAIL 0"
 
+# A shared skills folder added by hand lands on the map too.
+mkdir -p "$BD/skills"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_out "a new top level folder is added to the map" "IDENTITY.md map: the new folders were added"
+run grep -c '── skills/$' "$BD/IDENTITY.md"
+assert_out "the map names the shared skills folder" "1"
+run grep -c '\.icm' "$BD/IDENTITY.md"
+assert_out "the toolkit's scratch folder never lands on the map" "1"
+rmdir "$BD/skills"
+sed '/── skills\/$/d' "$BD/IDENTITY.md" > "$BD/ID.tmp" && mv "$BD/ID.tmp" "$BD/IDENTITY.md"
+
+# The worked business example is built by the same script and holds.
+run "$SCRIPTS/icm-check.sh" "$ROOT/examples/trade-business"
+assert_rc "the worked trade business checks clean" 0
+assert_out "the worked trade business has no warning and no FAIL" "warn 0   FAIL 0"
+run "$SCRIPTS/icm-business.sh" --dry-run "$ROOT/examples/trade-business"
+assert_not_out "the worked trade business is complete: a dry run would create nothing" "would create"
+
 # A standing approval is a yes with an end date.
 printf '| send a payment reminder | owner, 2026-01-05 | one a week per customer | 2099-01-01 |\n' > "$BD/row.tmp"
 awk -v f="$BD/row.tmp" '{ print } /^\| Class \| Signed/ { getline; print; while ((getline l < f) > 0) print l }' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"

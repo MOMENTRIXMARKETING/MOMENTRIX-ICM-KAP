@@ -964,10 +964,9 @@ c_sections() {
 c_routes() {
     printf '%s\n' '-- routes --'
     _ro_md="$ICM_TMPDIR/romd"
-    icm_walk_md "$TARGET" | grep 'CONTEXT\.md$' > "$_ro_md" || true
     # The business index is a router too: its Functions table sends an agent
-    # into every function folder.
-    if [ -f "$TARGET/BUSINESS.md" ]; then printf 'BUSINESS.md\n' >> "$_ro_md"; fi
+    # into every function folder, at the root and in any nested workspace.
+    icm_walk_md "$TARGET" | grep -E '(^|/)(CONTEXT|BUSINESS)\.md$' > "$_ro_md" || true
     if [ ! -s "$_ro_md" ]; then
         icm_note "no CONTEXT.md anywhere under the target, route check skipped"
         return 0
@@ -1208,7 +1207,7 @@ routes_closed() {
     done < "$_rc_dirs"
     while IFS= read -r _rc_r; do
         [ -n "$_rc_r" ] || continue
-        case "$_rc_r" in CONTEXT.md|BUSINESS.md) continue ;; esac
+        case "$_rc_r" in CONTEXT.md|BUSINESS.md|*/BUSINESS.md) continue ;; esac
         nested_root_card "$_rc_r" && continue
         _rc_cd=$(dirname -- "$_rc_r")
         if awk -F "$_rc_tab" -v me="$_rc_r" -v d="$_rc_cd" '
