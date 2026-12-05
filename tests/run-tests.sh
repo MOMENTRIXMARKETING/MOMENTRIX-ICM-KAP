@@ -3467,6 +3467,23 @@ assert_rc "rollback refuses apply's --plan flag as a usage error" 2
 run "$SCRIPTS/icm-rollback.sh" --dry-run "$WORK"
 assert_rc "rollback refuses apply's --dry-run flag as a usage error" 2
 
+# --- built and, until now, unasserted: docs/audit/build-items.md --------------
+UB=$(fixture "unasserted behaviours")
+mkdir -p "$UB/src"
+printf 'x\n' > "$UB/src/a.py"
+run "$SCRIPTS/icm-plan.sh" "$UB"
+assert_out "plan prints the survey table header" "| Folder                         | Verdict  | Files | Stage signal | Suggested next step"
+assert_out "plan prints a survey row from the real tree" "| src/                           | none     |     1 | no           | needs classification, ask the user"
+run "$SCRIPTS/icm-apply.sh" "$UB"
+assert_out "apply says it ran the check on the result" "ok   icm-check.sh ran on the result:"
+assert_out "apply prints the check summary" "     -- summary --"
+UBSTAMP=$(ls "$UB/.icm/backup" | head -n 1)
+run "$SCRIPTS/icm-rollback.sh" --stamp "$UBSTAMP" "$UB"
+assert_rc "the run rolls back clean" 0
+assert_not_out "rollback's hint never offers a git clean" "git clean"
+assert_nofile "rollback removed what apply created" "$UB/IDENTITY.md"
+assert_file "rollback left the user's own file alone" "$UB/src/a.py"
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"
