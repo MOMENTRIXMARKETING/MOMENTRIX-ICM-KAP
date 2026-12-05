@@ -3112,6 +3112,49 @@ rm -rf "$RG/loose folder"
 run "$SCRIPTS/icm-check.sh" --routes "$RG"
 assert_rc "with the loose folder gone the graph is closed again" 0
 
+# The auto patch. The forge may change a skill with no approval, and only a
+# skill. Every AP- patched line is fenced and undoable, a workspace can turn
+# the grant off, and a miss after an auto patch gives the verdict revert.
+AP=$(fixture "auto patch")
+run "$SCRIPTS/icm-plan.sh" --quiet "$AP"
+run "$SCRIPTS/icm-apply.sh" "$AP"
+mkdir -p "$AP/skills/send-invoice" "$AP/_log/skill-versions"
+printf -- '---\nname: send-invoice\ndescription: "This skill should be used when the user asks to send an invoice."\n---\n\nSend it.\n' > "$AP/skills/send-invoice/SKILL.md"
+cp "$AP/_log/LOOP-LEDGER.md" "$WORK/ap.ledger"
+printf '| 2026-03-02 | Patched | skills/send-invoice/SKILL.md | AP-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch with no saved version fails" 1
+assert_out "the missing undo copy is named" "auto patch AP-2026-03-02-01 has no saved prior version"
+printf 'old body\n' > "$AP/_log/skill-versions/AP-2026-03-02-01.prev"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_out "an auto patch on a skill with its undo copy passes" "all 1 auto patch(es) stayed inside the fence and can be undone"
+
+printf '| 2026-03-02 | Patched | _config/voice.md | AP-2026-03-02-02 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+printf 'old\n' > "$AP/_log/skill-versions/AP-2026-03-02-02.prev"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch on a rule book fails" 1
+assert_out "the rule book edit is named as outside the fence" "auto patch AP-2026-03-02-02 changed _config/voice.md, which is outside the fence"
+
+cp "$WORK/ap.ledger" "$AP/_log/LOOP-LEDGER.md"
+printf '| 2026-03-02 | Patched | skills/send-invoice/SKILL.md | AP-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+sed 's/"enabled": true/"enabled": false/' "$ROOT/icm.defaults.json" > "$AP/icm.defaults.json"
+run "$SCRIPTS/icm-check.sh" --drift "$AP"
+assert_rc "an auto patch fails where the grant is turned off" 1
+assert_out "the turned off grant is named" "forge.auto_patch.enabled is not true"
+rm -f "$AP/icm.defaults.json"
+
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "no index row carries the revert verdict yet" "0"
+printf '| 2026-03-04 | Miss | 2 | skills/send-invoice/SKILL.md | the new wording sent the invoice to the wrong contact | none yet |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "a miss dated after an auto patch gives the verdict revert" "1"
+printf '| 2026-03-05 | Patched | skills/send-invoice/SKILL.md | RV-2026-03-02-01 |\n' >> "$AP/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
+run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
+assert_out "the revert line clears the verdict" "0"
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"

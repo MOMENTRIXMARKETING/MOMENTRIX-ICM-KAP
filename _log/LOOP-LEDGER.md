@@ -118,3 +118,8 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Patched | scripts/icm-check.sh | human directed edit, closed routing graph, no proposal |
 | 2026-12-05 | Use | icm-context | skills/icm-context/SKILL.md | job cards for the toolkit's routed folders | rework | 1 |
 | 2026-12-05 | closed routing graph: cardless, unrouted and stray folders caught by the routes check; five job cards for the toolkit itself | 2 | customer result | 2 | 0/2/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | Patched | spec/authority-model.md | human directed edit, the owner approved the auto patch grant for skills in session, no proposal |
+| 2026-12-05 | Patched | skills/icm-forge/SKILL.md | human directed edit, auto mode and revert, no proposal |
+| 2026-12-05 | Use | icm-forge | skills/icm-forge/SKILL.md | auto patch grant: fence, undo copy, revert verdict | ok | 0 |
+| 2026-12-05 | auto patch: the forge may create or edit a skill with no approval, fenced and undoable by check, reverted by the index on a later miss | 3 | customer result | 2 | 0/1/0/0 | 0 | T3 (owner approved less human approval on skills) | spec/authority-model.md |
+| 2026-12-05 | T3 | a change to who may edit without approval | owner said yes to self updating skills |  |

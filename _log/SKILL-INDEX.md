@@ -2,11 +2,11 @@
 
 Compiled by icm-loop.sh on 2026-12-05 from `_log/LOOP-LEDGER.md`. Overwritten every run. Do not edit: the ledger is the record, this is the count.
 
-Ledger: first line 2026-09-04, 92 days old, 76 dated lines (18 task or call, 7 use, 28 miss).
+Ledger: first line 2026-09-04, 92 days old, 81 dated lines (20 task or call, 8 use, 28 miss).
 
 ## Starvation
 
-Firing. 4 task or use lines and 6 miss lines in the last 7 days.
+Firing. 7 task or use lines and 6 miss lines in the last 7 days.
 
 ## Index
 
@@ -53,7 +53,7 @@ Firing. 4 task or use lines and 6 miss lines in the last 7 days.
 | scripts | job card | `scripts/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | skills | job card | `skills/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | icm-context | skill | `skills/icm-context/SKILL.md` | 1 | 1 | 2026-12-05 | 0 | 0 | 0 | - | ok |
-| icm-forge | skill | `skills/icm-forge/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-09-04 | archive |
+| icm-forge | skill | `skills/icm-forge/SKILL.md` | 1 | 1 | 2026-12-05 | 0 | 0 | 0 | 2026-12-05 | ok |
 | icm-log | skill | `skills/icm-log/SKILL.md` | 2 | 4 | 2026-12-05 | 0 | 0 | 0 | 2026-11-25 | ok |
 | icm-loop | skill | `skills/icm-loop/SKILL.md` | 0 | 0 | 2026-09-10 | 0 | 0 | 0 | - | archive |
 | icm-orchestra | skill | `skills/icm-orchestra/SKILL.md` | 0 | 1 | 2026-10-26 | 0 | 0 | 0 | - | ok |
@@ -71,7 +71,7 @@ Firing. 4 task or use lines and 6 miss lines in the last 7 days.
 | spec/CLI-CONTRACT.md | other | `spec/CLI-CONTRACT.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-11-25 | ok |
 | BUILD-CONTRACT.md | other | `BUILD-CONTRACT.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-11-25 | ok |
 | CONTEXT.md | other | `CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
-| spec/authority-model.md | other | `spec/authority-model.md` | 0 | 0 | - | 1 | 1 | 0 | - | ok |
+| spec/authority-model.md | other | `spec/authority-model.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | tests/run-tests.sh | other | `tests/run-tests.sh` | 0 | 0 | - | 3 | 2 | 0 | - | hole |
 | scripts/icm-check.sh | other | `scripts/icm-check.sh` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | launchd/README.md | other | `launchd/README.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
@@ -83,6 +83,7 @@ Every verdict is a mechanical report. The count is a fact, the action is a human
 
 | Verdict | The count that tripped it | What a human decides |
 |---|---|---|
+| revert | The last patch was an auto patch, id AP-, and a miss is dated after it | Nothing to decide. The forge restores the saved version, then proposes the fix the slow way |
 | rewrite | 2 or more open misses starting RECURRENCE: | The last fix was wrong at the concept level. Rewrite the file, do not patch it |
 | hole | 1 open miss at sev 3, or 2 at sev 2 or higher, since the last patch | The forge proposes the smallest edit |
 | ghost | The ledger names a path that is not on disk. Ghost wins over hole and rewrite, so the forge never proposes an edit to a file that does not exist | Fix the path in future lines, or the file was moved without a patched line |

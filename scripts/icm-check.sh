@@ -705,6 +705,54 @@ c_adapters() {
     fi
 }
 
+# An auto patch is a Patched line whose id starts AP-: the forge changed a
+# skill with no human approval. The fence is machine checked. It may only name
+# a SKILL.md under a skills folder, its prior version must be on disk so it
+# can be undone, and it may not exist at all when forge.auto_patch.enabled is
+# false.
+auto_patch_fence() {
+    _ap_led=$(icm_json_get "$ICM_DEFAULTS" log.ledger 2>/dev/null) || _ap_led="_log/LOOP-LEDGER.md"
+    _ap_cls=$(icm_json_get "$ICM_DEFAULTS" log.closes 2>/dev/null) || _ap_cls="_log/closes"
+    _ap_on=$(icm_json_get "$ICM_DEFAULTS" forge.auto_patch.enabled 2>/dev/null) || _ap_on="false"
+    _ap_ver=$(icm_json_get "$ICM_DEFAULTS" forge.auto_patch.versions 2>/dev/null) || _ap_ver="_log/skill-versions"
+    _ap_rows="$ICM_TMPDIR/ap.rows"
+    {
+        [ -f "$TARGET/$_ap_led" ] && cat "$TARGET/$_ap_led"
+        if [ -d "$TARGET/$_ap_cls" ]; then
+            for _ap_c in "$TARGET/$_ap_cls"/*.md; do
+                [ -f "$_ap_c" ] && cat "$_ap_c"
+            done
+        fi
+    } 2>/dev/null | awk -F '|' '
+        function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+        trim($3) == "Patched" && trim($5) ~ /^AP-/ { print trim($5) "\t" trim($4) }' > "$_ap_rows"
+    [ -s "$_ap_rows" ] || return 0
+    _ap_tab=$(printf '\t')
+    _ap_bad=0
+    _ap_n=0
+    while IFS="$_ap_tab" read -r _ap_id _ap_path; do
+        [ -n "$_ap_id" ] || continue
+        _ap_n=$((_ap_n + 1))
+        if [ "$_ap_on" != "true" ]; then
+            icm_fail "auto patch $_ap_id is in the ledger and forge.auto_patch.enabled is not true: a skill was changed with no approval in a workspace that requires one"
+            _ap_bad=1
+        fi
+        case "$_ap_id" in
+            *[!A-Za-z0-9-]*) icm_fail "auto patch id $_ap_id carries a character outside letters, digits and dashes"; _ap_bad=1; continue ;;
+        esac
+        case "$_ap_path" in
+            skills/*/SKILL.md|*/skills/*/SKILL.md) ;;
+            *) icm_fail "auto patch $_ap_id changed $_ap_path, which is outside the fence: an unapproved edit may only touch a SKILL.md under a skills folder"
+               _ap_bad=1 ;;
+        esac
+        if [ ! -f "$TARGET/$_ap_ver/$_ap_id.prev" ]; then
+            icm_fail "auto patch $_ap_id has no saved prior version at $_ap_ver/$_ap_id.prev, so it cannot be undone"
+            _ap_bad=1
+        fi
+    done < "$_ap_rows"
+    [ "$_ap_bad" -eq 1 ] || icm_ok "all $_ap_n auto patch(es) stayed inside the fence and can be undone"
+}
+
 # The handoff and the shelf life. STATE.md is where the work stands; when the
 # ledger holds a newer line than its Updated date, the last agent left without
 # writing the handoff. review_by is a date a fact promised to be re-read by.
@@ -741,6 +789,7 @@ c_state() {
             icm_ok "STATE.md ($_st_up) is as new as the ledger ($_st_new)"
         fi
     fi
+    auto_patch_fence
     _st_today=$(icm_today)
     _st_md="$ICM_TMPDIR/stmd"
     icm_walk_md "$TARGET" > "$_st_md"

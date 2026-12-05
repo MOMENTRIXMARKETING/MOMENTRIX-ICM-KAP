@@ -18,6 +18,36 @@ Everything below is that sentence with the details filled in.
 
 ---
 
+## The auto patch
+
+The three tiers sort findings. The auto patch is a separate grant: the one case where the forge
+applies its own proposal with no human in the turn. It exists because an approval that is always
+yes only slows the work. A human turned it on, in `forge.auto_patch` of `icm.defaults.json`, and
+a human turns it off there.
+
+It covers one thing: a `SKILL.md` under a skills folder. A skill is not a rule book. The rule
+above stands untouched: the human holds the only pen that touches rule books.
+
+All five hold, or the change is an ordinary proposal and waits:
+
+1. **Evidence.** The ledger holds at least `forge.auto_patch.min_evidence` lines for the same
+   fault on the same skill, or the same manual step repeated. Pasted verbatim into the proposal.
+2. **Proof.** The proposal carries a test that can fail, and it passes after the edit.
+3. **Fence.** The edit touches that one skill file. Never a rule book, a job card, a spend
+   limit, an approval rule, or the wording of anything sent outside the business.
+4. **Undo.** The prior version is saved to `forge.auto_patch.versions` as `<id>.prev` before the
+   edit. For a new skill the saved file holds the single word `new`.
+5. **Report.** A patched line with an id that starts `AP-`, and a line in the next digest. The
+   human sees it after, not before.
+
+`scripts/icm-check.sh` enforces 3 and 4 on every `AP-` line in the ledger and fails any `AP-`
+line when the grant is off. `scripts/icm-loop.sh` gives the verdict `revert` when a miss is dated
+after an auto patch: the forge restores the saved version, writes a patched line with the id
+`RV-` and the same suffix, and raises the fix as an ordinary proposal. An agent grading its own
+edit is the risk, so the judge is the ledger: misses after the patch, not the agent's opinion.
+
+---
+
 ## The Three Tiers
 
 | Tier | Who found it | Applied by | Where it goes |

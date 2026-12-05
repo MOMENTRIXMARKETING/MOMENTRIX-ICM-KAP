@@ -10,6 +10,8 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 - Build the setup interview that generates function folders for any business. The owner set the shape: no fixed folder list, flat, department skills inside the department. See the business layer row of `ROADMAP.md`.
 
+- The owner is ruling on the list of human approval points, stay or go. Skills are already go: the auto patch is built.
+
 ## Blockers
 
 - none

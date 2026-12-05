@@ -60,6 +60,14 @@
     "files": ["AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"],
     "ceiling_chars": 600
   },
+  "forge": {
+    "auto_patch": {
+      "note": "The forge may create or edit a skill with no approval when the evidence count is met, the proposal carries a passing test, and the prior version is saved. Only a SKILL.md under a skills folder. Never a rule book, a job card, a spend limit or an approval rule. false turns it off and every change waits for a human again.",
+      "enabled": true,
+      "min_evidence": 3,
+      "versions": "_log/skill-versions"
+    }
+  },
   "routes": {
     "note": "A top-level folder with no job card and no route is invisible to an agent. warn by default so a fresh retrofit is not failed on your own folders; a business workspace sets fail.",
     "unrouted_folder": "warn"
