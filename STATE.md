@@ -4,7 +4,7 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 29 to 32 merged 2026-12-05. Assertions for three unasserted behaviours are on a `claude/untested-behaviours` branch, waiting on a pull request and CI.
+- Pull requests 29 to 33 merged 2026-12-05. Assertions for the last two unasserted behaviours are on a `claude/remaining-assertions` branch, waiting on a pull request and CI.
 
 ## Next Action
 

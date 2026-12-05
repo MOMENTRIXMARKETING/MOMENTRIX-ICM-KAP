@@ -3484,6 +3484,43 @@ assert_not_out "rollback's hint never offers a git clean" "git clean"
 assert_nofile "rollback removed what apply created" "$UB/IDENTITY.md"
 assert_file "rollback left the user's own file alone" "$UB/src/a.py"
 
+# A stamp is a UTC second plus the pid. To force a collision the date is pinned
+# by a stub on PATH and the backup folder is made by the same pid that then
+# becomes apply, through exec.
+SC=$(fixture "stamp collision")
+mkdir -p "$SC/ws/src" "$SC/bin"
+printf 'x\n' > "$SC/ws/src/a.py"
+printf '# mine\n' > "$SC/ws/CLAUDE.md"
+run "$SCRIPTS/icm-plan.sh" "$SC/ws"
+SC_DATE=$(command -v date)
+{
+    printf '#!/bin/sh\n'
+    printf 'case "$*" in\n'
+    printf '    *%%Y%%m%%dT%%H%%M%%SZ*) echo 20200101T000000Z ;;\n'
+    printf '    *) exec "%s" "$@" ;;\n' "$SC_DATE"
+    printf 'esac\n'
+} > "$SC/bin/date"
+chmod +x "$SC/bin/date"
+run sh -c 'mkdir -p "$1/.icm/backup/20200101T000000Z-$$"; PATH="$2:$PATH"; export PATH; exec sh "$3" "$1"' x "$SC/ws" "$SC/bin" "$SCRIPTS/icm-apply.sh"
+assert_rc "apply refuses a backup stamp that already exists" 2
+assert_out "the refusal says two runs are never merged" "refusing to merge two runs into one backup"
+assert_nofile "the refused apply wrote nothing" "$SC/ws/IDENTITY.md"
+
+# A manifest with two rows for one path is corrupt. Rollback stops on that path
+# at its first FAIL and still undoes the rest.
+run "$SCRIPTS/icm-apply.sh" "$SC/ws"
+assert_rc "a second apply with a free stamp runs" 0
+SC_ST=$(ls "$SC/ws/.icm/backup" | grep -v '^20200101T000000Z-' | head -n 1)
+printf 'MODIFIED\tCLAUDE.md\tabc\tabc\t0644\nMODIFIED\tCLAUDE.md\tabc\tabc\t0644\n' >> "$SC/ws/.icm/backup/$SC_ST/manifest.txt"
+run "$SCRIPTS/icm-rollback.sh" --stamp "$SC_ST" "$SC/ws"
+assert_rc "rollback reports a corrupt manifest as incomplete" 1
+assert_out "rollback stops on a path after its first FAIL" "FAIL CLAUDE.md appears twice in this manifest; that manifest is corrupt, stopping on it"
+assert_out "rollback counts both bad rows" "warn 2 row(s) could not be undone safely. nothing was guessed at."
+assert_nofile "the good rows were still undone" "$SC/ws/IDENTITY.md"
+run cat "$SC/ws/CLAUDE.md"
+assert_out "the user's file is back to its original" "# mine"
+assert_not_out "the marked block is gone from the user's file" "icm"
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"
