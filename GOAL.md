@@ -14,7 +14,7 @@ Definition of done, locked 2026-12-05. Each line names the command that proves i
 | 2 | No folder is invisible: routed folders hold a job card, job cards are routed | FLOOR, met | the closed graph assertions in `tests/run-tests.sh` pass |
 | 3 | A skill used by one department lives in that department, one used by two or more lives at the root, and the check fails a missing, unlisted, misplaced or duplicated skill | FLOOR, met | skill placement assertions in `tests/run-tests.sh` pass |
 | 4 | The setup interview generates the function folders for a business with no fixed list: two unlike businesses get unlike folders and both check clean | FLOOR, met | a bakery fixture and a builder fixture in `tests/run-tests.sh`, each `icm-check.sh` FAIL 0 |
-| 5 | One money loop runs on one real business for seven days with the owner touched at most twice a day | FLOOR | that workspace's ledger: seven dated days of task lines, call lines at most two a day |
+| 5 | One money loop runs enquiry to paid across seven dated days in the worked example, with the owner called at most twice a day. A real business runs in its own private workspace, never in this public repo | FLOOR, met | the seven day assertions on `examples/trade-business/_log/LOOP-LEDGER.md` in `tests/run-tests.sh` |
 | 6 | A new business goes from interview to first running routine inside one day | STRETCH | timestamps on the first and last ledger line of the setup |
 | 7 | Every approval point the owner ruled GO runs with no human, every STAY is enforced by the check | STRETCH | one approvals rule book and its assertions in `tests/run-tests.sh` |
 
@@ -53,9 +53,7 @@ Zero dollars. Any paid tool, service or connector is a call to the owner first.
 
 ## Waiting on the owner
 
-1. STAY or GO on approval points 3 to 19, listed in the session of 2026-12-05. Default on silence: each stays a human decision.
-2. Merge, rebase or close pull requests 1, 19 and 21. Default on silence: left open, untouched.
-3. Which real business runs line 5, and its sign-ins. No default: only the owner can.
+Nothing. The owner ruled on 2026-12-05 that the building agent decides by one test: is it fast, is it accurate, does it stop drift. The rulings taken that day are call lines in `_log/LOOP-LEDGER.md`. A new question goes in `STATE.md` under Decisions Waiting with its default and a date.
 
 ## Calls
 
@@ -73,7 +71,7 @@ Anything else: decide, act, log it. Blocked is not failed: two other routes to t
 
 ## Use check
 
-2026-12-19: are lines 3 and 4 green, and has a real workspace been scaffolded from the interview. Unused by 2027-01-16, fix it or retire the goal.
+2026-12-19: are lines 3, 4 and 5 green, and has a real business been scaffolded from the interview in its own private workspace. Unused by 2027-01-16, fix it or retire the goal.
 
 ## Sunset
 

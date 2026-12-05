@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- EXAMPLE job 14, a deck rebuild: stage one invoiced and paid, stage two starts 2026-09-18.
+- EXAMPLE job 15, a pergola: quoted, waiting on the customer.
 
 ## Next Action
 
-- scheduling: confirm the stage two crew day with the customer.
+- quoting: follow up the job 15 quote once, at day five.
 
 ## Blockers
 
@@ -18,9 +18,9 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 One line each: the question, then `Default:` what happens on silence, then `By:` the date that takes effect.
 
-- EXAMPLE job 14: the customer asked to swap the stage two decking for a dearer board. Default: quote the dearer board as a variation and keep the booked day. By: 2099-01-01.
+- EXAMPLE job 15: the customer asked for a dearer timber. Default: quote the dearer timber as a variation and keep the quoted start week. By: 2099-01-01.
 
 ## Last Agent
 
-- Updated: 2026-09-12
+- Updated: 2026-09-24
 - Agent: EXAMPLE office agent

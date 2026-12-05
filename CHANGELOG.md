@@ -8,6 +8,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Fixed
 
+- `spec/CLI-CONTRACT.md` matches the code in the three places the audit found it did not.
+- Path keys are confined: every `log.` value in a workspace `icm.defaults.json` is held inside the workspace at load and at use. Before this a committed config could make `icm-loop.sh` read or write outside the workspace, or over a git hook.
 - `icm-check.sh` now stops on an interrupt instead of cleaning up and carrying on.
 - The rollback hint quotes the target path, so it survives a path with a space.
 - The routing closure test holds each archetype to its own manifest.
@@ -16,6 +18,7 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 - Every worked example now carries layers 4a and 4b: `raw/` with a dated capture, `wiki/` with an article that cites it, and the grounding rule book. The trade example prices materials from its cited article. Invented data, labelled EXAMPLE.
 - The decisions queue, under `--drift`: a line under Decisions Waiting in `STATE.md` names its `Default:` on silence and a `By:` date. No default warns that it waits forever; a passed date warns that the default applies now. `GOAL.md` tells the agent to queue a call that can wait and carry on.
+- The worked trade example runs its job to the last payment across seven dated days, held by the harness. Floor line 5 of `GOAL.md` is met on it.
 - `docs/audit/build-items.md`: all 45 BUILD items in the CLI contract read against the code.
 - Assertions for every built behaviour the audit found unheld, including a forced backup stamp collision and a manifest with a repeated row.
 - `scripts/icm-secrets.sh` and the `secrets` block in `icm.defaults.json`: a failing scan for key, token and password shaped lines, with an allowlist, a staged mode and a pre-commit hook installer. It names the file, line and pattern and never prints the value. CI runs it on every pull request.

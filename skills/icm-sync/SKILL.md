@@ -66,7 +66,7 @@ sh "$ICM_HOME/scripts/icm-check.sh" --orchestra .
 
 No arguments and explicit `--all` still select only the original eleven generic checks. Orchestra is the twelfth id and is never folded into that legacy default. Never mix generic selections and Orchestra modes in one command.
 
-Exit 0 is clean. Exit 1 means findings. Exit 2 means a usage or environment error, which is a bug in the command you typed, not a finding about the workspace. Two exit 2s are about the workspace's config: a glob entry in its `icm.defaults.json` outside the alphabet in `$ICM_HOME/spec/excluded-folders.md`, and an `icm.defaults.json` the script cannot read or that is not valid JSON. The `FAIL` line names the key or the file. Show it to the user; never edit the file yourself.
+Exit 0 is clean. Exit 1 means findings. Exit 2 means a usage or environment error, which is a bug in the command you typed, not a finding about the workspace. Three exit 2s are about the workspace's config: a glob entry in its `icm.defaults.json` outside the alphabet in `$ICM_HOME/spec/excluded-folders.md`, a path key there, any key under `log`, that leaves the workspace, and an `icm.defaults.json` the script cannot read or that is not valid JSON. The `FAIL` line names the key or the file. Show it to the user; never edit the file yourself.
 
 Read the report, do not re-derive it. If you disagree with a finding, that disagreement is a judgment report you raise to the user, not a licence to ignore the row. Structural `CARD`, `NUMBERING`, `ROUTE`, `LOAD`, `NEXT`, `REWORK`, `INPUT`, `CAPABILITY`, `SCOPE`, and `AMBIGUOUS` findings remain typed in your report. `DEPTH` and knowledge information do not become failures by implication.
 

@@ -22,10 +22,6 @@ Run 2026-12-05 against `main` after pull request 31. `spec/CLI-CONTRACT.md` carr
 
 The audit found five behaviours that existed with no assertion in `tests/run-tests.sh`. All five are held now: the survey table, apply's closing check summary, rollback's hint, apply refusing a backup stamp that already exists, and rollback stopping at the first FAIL for a path. The last two are reached by a forced collision: a pinned date with a shared pid, and a manifest with a repeated row.
 
-## Drift in the contract's own text
+## Drift in the contract's own text, closed
 
-- The managed path table omits `raw/incoming/.gitkeep`, which the wiki manifest installs.
-- The COLLIDE header example differs from what plan prints.
-- One section asks for an interview template arm in the checker that a later section's test forbids.
-
-The contract is a rule book. These three are a human's to rule on; they are listed in `ROADMAP.md`.
+Three places where the contract disagreed with the code or with itself were fixed on 2026-12-05 to match the code: the managed path table now lists `raw/incoming/.gitkeep`, the COLLIDE header example is the line plan prints, and the template rename no longer asks for a checker arm that the template demotion test forbids.

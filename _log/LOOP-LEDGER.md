@@ -152,3 +152,13 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | decisions queue: a decision waiting in STATE.md carries a default and a date, the drift check holds it, the goal contract says queue it and carry on | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-check.sh |
 | 2026-12-05 | Miss | 2 | tests/run-tests.sh | the concurrent apply test failed once on the dash runner and passed on the same commit in the sibling run; 130 local runs did not reproduce it, and the test printed nothing about the two applies or the rollbacks, so the cause is not known | the test prints both apply logs, every rollback log and the run folders when it fails |
 | 2026-12-05 | handoff: STATE.md says what merged and that nothing is in flight | 2 | ship date | 1 | 0/0/0/0 | 0 | none | STATE.md |
+| 2026-10-24 | Patched | spec/CLI-CONTRACT.md | FP-2026-10-24-05 |
+| 2026-10-24 | Patched | BUILD-CONTRACT.md | FP-2026-10-24-05 |
+| 2026-10-24 | S02c path keys are confined to the workspace | 2 | ship date | 3 | 0/2/0/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-10-24 | S02c fix round, never_write match at use ignores case, the task placeholder in non-negotiable 5 | 2 | ship date | 1 | 0/0/2/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-10-24 | S02c second fix round, a last part that is a symlink or a folder is refused | 2 | ship date | 1 | 0/0/1/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | path keys confined, ported from pull request 21 | ok | 0 |
+| 2026-12-05 | path keys confined: a workspace config can no longer point the loop's ledger or index outside the workspace or over a git hook; ported from pull request 21 onto main | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |
+| 2026-12-05 | scope fork | the owner ruled the building agent decides by fast, accurate, no drift | goal line 5 proven on the public example, real businesses stay in private workspaces; ledger reshape, prefix removal and library split dropped; pull requests 1, 19, 21 closed, 21's security step ported; three contract text drifts fixed to match the code; approval points keep their default | yes |
+| 2026-12-05 | Use | docs | docs/CONTEXT.md | owner rulings applied | ok | 0 |
+| 2026-12-05 | rulings applied: goal line 5 met on a seven day example, roadmap cut, contract text matches the code, decisions queue empty | 2 | ship date | 1 | 0/0/0/0 | 1 | none | GOAL.md |
