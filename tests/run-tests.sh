@@ -3213,6 +3213,103 @@ run "$SCRIPTS/icm-loop.sh" --index --today 2026-03-05 "$AP"
 run grep -c 'SKILL.md` .* revert |$' "$AP/_log/SKILL-INDEX.md"
 assert_out "the revert line clears the verdict" "0"
 
+# --- the business interview: the answers decide the folders -------------------
+# Nothing in the toolkit knows what a business does. A bakery does not quote and
+# a builder does not bake; each gets the rows on its own answer sheet.
+biz_build() {
+    run "$SCRIPTS/icm-business.sh" "$1"
+    assert_rc "$2: the answer sheet builds" 0
+    run "$SCRIPTS/icm-plan.sh" --quiet "$1"
+    run "$SCRIPTS/icm-apply.sh" "$1"
+    assert_rc "$2: apply runs around the function folders" 0
+    run "$SCRIPTS/icm-check.sh" "$1"
+    assert_rc "$2: the full check exits clean" 0
+    assert_out "$2: the full check has no FAIL" "FAIL 0"
+    run "$SCRIPTS/icm-check.sh" --routes "$1"
+    assert_out "$2: the routing graph is closed" "the routing graph is closed"
+}
+
+BK=$(fixture "the bakery")
+cat > "$BK/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE Bakery - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `baking/` | Bake the day's bread | 4am every trading day | head baker | loaves wasted |
+| `counter-sales/` | Sell over the counter | a customer walks in | shop staff | daily takings |
+| `wholesale/orders/` | Take cafe orders | an order arrives | owner | orders filled on time |
+| `wholesale/accounts/` | Bill the cafes and chase them | Friday | owner | days to get paid |
+BIZ_EOF
+biz_build "$BK" "bakery"
+assert_file "bakery: a function gets its job card" "$BK/baking/CONTEXT.md"
+assert_file "bakery: a function gets its procedure" "$BK/counter-sales/SOP.md"
+assert_file "bakery: a department gets its own card" "$BK/wholesale/CONTEXT.md"
+assert_file "bakery: a function sits one folder inside its department" "$BK/wholesale/accounts/SOP.md"
+assert_nofile "bakery: no quoting folder, a bakery does not quote" "$BK/quoting/CONTEXT.md"
+run grep -c "accounts/" "$BK/IDENTITY.md"
+assert_out "bakery: the map names the functions inside a department" "1"
+run grep -F "BUSINESS.md" "$BK/CONTEXT.md"
+assert_out "bakery: the root routes to the business index" "Running a function of the business"
+
+BD=$(fixture "the builder")
+cat > "$BD/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE Builder - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `leads/` | Answer every enquiry | an enquiry arrives | office | minutes to first reply |
+| `quoting/` | Price the job and send the quote | a site visit is done | estimator | quotes won |
+| `scheduling/` | Book crews and materials | a quote is accepted | supervisor | jobs started on the day promised |
+| `invoicing/` | Bill each stage and chase it | a stage is signed off | office | days to get paid |
+BIZ_EOF
+biz_build "$BD" "builder"
+assert_file "builder: quoting exists because the builder listed it" "$BD/quoting/SOP.md"
+assert_nofile "builder: no baking folder" "$BD/baking/CONTEXT.md"
+run grep -F "quotes won" "$BD/quoting/SOP.md"
+assert_rc "builder: the procedure carries the number the function is judged on" 0
+
+printf 'edited by hand\n' > "$BD/quoting/SOP.md"
+run "$SCRIPTS/icm-business.sh" "$BD"
+assert_out "a second run keeps what is there" "note kept     quoting/SOP.md"
+run cat "$BD/quoting/SOP.md"
+assert_out "a second run never rewrites a procedure" "edited by hand"
+
+BX=$(fixture "bad rows")
+cat > "$BX/BUSINESS.md" <<'BIZ_EOF'
+# EXAMPLE - Business
+
+## Functions
+
+| Folder | Purpose | Trigger | Owner | Judged on |
+|---|---|---|---|---|
+| `a/b/c/` | too deep | - | - | - |
+| `01-sales/` | a number in front | - | - | - |
+| `skills/` | a reserved name | - | - | - |
+| `fine/` | fine | - | - | - |
+BIZ_EOF
+run "$SCRIPTS/icm-business.sh" "$BX"
+assert_rc "a refused row fails the run" 1
+assert_out "three folders deep is refused" "a/b/c is more than two folders deep"
+assert_out "a number in front is refused" "01-sales is not a usable folder name"
+assert_out "a reserved name is refused" "skills is not a usable folder name"
+assert_file "the good row is still built" "$BX/fine/CONTEXT.md"
+BN=$(fixture "no sheet")
+run "$SCRIPTS/icm-business.sh" "$BN"
+assert_rc "no answer sheet is a usage error" 2
+run "$SCRIPTS/icm-business.sh" --dry-run "$BX"
+assert_out "a dry run writes nothing new" "note kept     fine/SOP.md"
+
+# A skill one department alone uses carries the same frontmatter as a root one.
+mkdir -p "$BD/quoting/skills/price-job"
+printf 'no frontmatter here\n' > "$BD/quoting/skills/price-job/SKILL.md"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$BD"
+assert_rc "a department skill with no frontmatter fails" 1
+assert_out "the department skill is named by its path" "quoting/skills/price-job/SKILL.md does not open with frontmatter"
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"

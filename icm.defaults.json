@@ -40,6 +40,8 @@
   "required_sections": {
     "IDENTITY.md":     ["## Workspace Map", "## Rules"],
     "STATE.md":        ["## In Flight", "## Next Action", "## Blockers", "## Decisions Waiting", "## Last Agent"],
+    "BUSINESS.md":     ["## Functions"],
+    "SOP.md":          ["## Purpose", "## Trigger", "## Steps", "## Owner", "## Judged On", "## Escalation"],
     "CONTEXT.root.md": ["## Routing", "## Session Start", "## Session Close", "## Rule Books"],
     "CONTEXT.stage.md":["## Purpose", "## Inputs", "## Process", "## Outputs", "## Routing"],
     "_config/conventions.md":     ["## Quick Reference", "## One Home Per Fact", "## Where A Learned Thing Lives", "## When a rule is wrong"],

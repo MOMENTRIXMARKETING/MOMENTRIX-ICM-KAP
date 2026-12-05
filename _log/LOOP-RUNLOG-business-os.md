@@ -12,3 +12,6 @@ Append only. One line per event.
 - 2026-12-05 floor 3 test run 1: FAIL. The root skills folder's own job card counted as a department; GOAL.md invoked a script by a bare relative path. Both fixed.
 - 2026-12-05 floor 3 test run 2: PASS 646, FAIL 3 (root only cases). icm-check FAIL 0. Hole hunt: frontmatter of a department skill is not yet checked, only root skills are. Logged as the next gap.
 - 2026-12-05 floor 3 met. Next move: floor 4, the interview that generates function folders. Owner: building agent. Trigger: this close. Clock: 2026-12-19.
+- 2026-12-05 floor 4 run 1: bakery FAIL 2, the map did not list functions inside a department. Fixed in the tree drawer.
+- 2026-12-05 floor 4 run 2: PASS 677, FAIL 3 (root only cases). Bakery and builder both FAIL 0. Hole hunt caught: the generator named the template folder, which a test forbids; removed. Department skill frontmatter gap closed.
+- 2026-12-05 floor 4 met. Next move: install the goal contract and the five calls in every workspace, so an agent runs to done with no approval stop. Owner: building agent. Trigger: owner order this session. Clock: today.

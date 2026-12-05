@@ -126,3 +126,5 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Miss | 2 | GOAL.md | a new root document invoked a script by a bare relative path and was pushed before the full harness ran, so CI went red on a docs commit | run the full harness before every push, a docs only change included |
 | 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | skill placement check and the goal contract | rework | 1 |
 | 2026-12-05 | skill placement: department skills in the department, shared at the root, four placement failures caught by the routes check; GOAL.md locked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | business interview: answer sheet, generator, bakery and builder fixtures | ok | 0 |
+| 2026-12-05 | business interview: BUSINESS.md rows decide the function folders, no fixed list; department skills now frontmatter checked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-business.sh |

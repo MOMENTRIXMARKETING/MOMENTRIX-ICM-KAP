@@ -509,6 +509,23 @@ the decision you now own.
 
 ---
 
+## BUSINESS: let the answers decide the folders
+
+The toolkit holds no list of what a business does. Copy `interview-templates/BUSINESS.md.tmpl`
+to `BUSINESS.md` at the project root, write one row per function the business runs, then:
+
+```sh
+sh "$ICM_HOME/scripts/icm-business.sh" .
+sh "$ICM_HOME/scripts/icm-plan.sh" .
+sh "$ICM_HOME/scripts/icm-apply.sh" .
+```
+
+Every row gets a folder with a job card and a `SOP.md`. A row written as `wholesale/orders/`
+puts the function inside a department, and the department gets its own card. A bakery lists
+baking and gets no quoting folder. Run it again after adding a row: what exists is kept.
+
+---
+
 ## Where to go next
 
 - [`README.md`](README.md) - the ten skills, the archetypes, what lands in your project

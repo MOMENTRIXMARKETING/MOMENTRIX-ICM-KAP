@@ -461,6 +461,22 @@ Report only. Needs git. Fails, exit 1, when the commits since the base ref chang
 the target and add no line to `log.ledger` and no file under `log.closes`. Exit 0 when the close
 is on record or nothing changed, 2 on usage or environment. CI runs it on every pull request.
 
+### 3.5b `icm-business.sh`
+
+```
+usage: icm-business.sh [--dry-run] [target-dir]
+```
+
+Reads the `## Functions` table in `BUSINESS.md` at the target and creates, for every row, the
+function folder with a job card and a `SOP.md`. A row written as a department then a function
+also gets a department card. The toolkit holds no list of functions: the rows are the list. It
+creates only; a file that exists is kept and reported `note kept`. A row more than two folders
+deep, or with a folder name that is not lowercase letters, digits and dashes starting with a
+letter, is refused. Exit 0 built or nothing to build, 1 a row was refused, 2 usage or no
+`BUSINESS.md`. Run it before `icm-plan.sh`, so the map and the root route to `BUSINESS.md` are
+written around the folders it made. `BUSINESS.md` is a router: the routes check reads its
+Functions table the way it reads a Routing section.
+
 ### 3.6 `icm-loop.sh`
 
 ```

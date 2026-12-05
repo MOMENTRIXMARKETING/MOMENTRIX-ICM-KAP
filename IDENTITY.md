@@ -28,7 +28,7 @@ momentrix-icm-kap-toolkit/
 ├── .gitattributes           # LF only, the PDF binary
 ├── .github/                 # CI: dash, BSD, busybox; the copilot adapter
 ├── .claude-plugin/          # the plugin install path
-├── scripts/                 # POSIX sh: check, plan, apply, rollback, loop, gate
+├── scripts/                 # POSIX sh: check, plan, apply, business, loop, gate
 ├── skills/                  # ten skills, with icm-orchestra
 ├── spec/                    # rule books and Orchestra contracts
 ├── interview-templates/     # .tmpl a human fills in; no script reads it

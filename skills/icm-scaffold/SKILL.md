@@ -67,7 +67,7 @@ If no argument was given, default to `quick` and say so.
 
 ## Step 2: The setup interview
 
-Ask every applicable question in one pass. Accept brief answers. Derive what you can from the disk instead of asking twice. `$ICM_HOME/interview-templates/questionnaire.md.tmpl` is the long form if the user wants to fill it in themselves.
+Ask every applicable question in one pass. Accept brief answers. Derive what you can from the disk instead of asking twice. `$ICM_HOME/interview-templates/questionnaire.md.tmpl` is the long form if the user wants to fill it in themselves. For a workspace that runs a business, fill `$ICM_HOME/interview-templates/BUSINESS.md.tmpl` from the five questions, one row per function the owner names, save it as `BUSINESS.md` at the root, and run `sh "$ICM_HOME/scripts/icm-business.sh" .` to build the function folders. Never add a function the owner did not name.
 
 **Required**
 

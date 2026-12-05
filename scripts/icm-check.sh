@@ -537,14 +537,24 @@ c_self() {
 
 c_frontmatter() {
     printf '%s\n' '-- frontmatter --'
-    if [ ! -d "$TARGET/skills" ]; then
-        icm_note "no skills/ under the target, frontmatter check skipped"
-        return 0
-    fi
+    # Root skills are shared; a skill one department alone uses lives in that
+    # department's own skills folder. Both carry the same frontmatter.
     _f_dirs="$ICM_TMPDIR/skdirs"
-    icm_top_entries "$TARGET/skills" > "$_f_dirs"
+    {
+        if [ -d "$TARGET/skills" ]; then
+            icm_top_entries "$TARGET/skills" | sed 's|^|skills/|'
+        fi
+        for _f_g in "$TARGET"/*/skills/*/ "$TARGET"/*/*/skills/*/; do
+            [ -d "$_f_g" ] || continue
+            _f_r=${_f_g#"$TARGET"/}
+            _f_r=${_f_r%/}
+            case "$_f_r" in _*) continue ;; esac
+            under_nested_root "$_f_r" && continue
+            printf '%s\n' "$_f_r"
+        done
+    } > "$_f_dirs"
     if [ ! -s "$_f_dirs" ]; then
-        icm_note "skills/ is empty, frontmatter check skipped"
+        icm_note "no skills under the target, frontmatter check skipped"
         return 0
     fi
     _f_req="$ICM_TMPDIR/fmreq"
@@ -553,27 +563,28 @@ c_frontmatter() {
     icm_json_list "$ICM_DEFAULTS" frontmatter.banned_keys > "$_f_ban"
     _f_eq=$(icm_json_get "$ICM_DEFAULTS" frontmatter.name_must_equal_dirname 2>/dev/null) || _f_eq="true"
 
-    while IFS= read -r _f_d; do
-        [ -n "$_f_d" ] || continue
-        [ -d "$TARGET/skills/$_f_d" ] || continue
-        _f_file="$TARGET/skills/$_f_d/SKILL.md"
+    while IFS= read -r _f_p; do
+        [ -n "$_f_p" ] || continue
+        [ -d "$TARGET/$_f_p" ] || continue
+        _f_d=$(basename "$_f_p")
+        _f_file="$TARGET/$_f_p/SKILL.md"
         if [ ! -f "$_f_file" ]; then
-            icm_fail "skills/$_f_d has no SKILL.md"
+            icm_fail "$_f_p has no SKILL.md"
             continue
         fi
         _f_l1=$(head -n 1 "$_f_file")
         if [ "$_f_l1" != "---" ]; then
             if [ "$(printf '%s' "$_f_l1" | tr -d '\r')" = "---" ]; then
-                icm_fail "skills/$_f_d/SKILL.md has CRLF line endings; the frontmatter reader wants LF. convert it, then rerun"
+                icm_fail "$_f_p/SKILL.md has CRLF line endings; the frontmatter reader wants LF. convert it, then rerun"
             else
-                icm_fail "skills/$_f_d/SKILL.md does not open with frontmatter, line 1 is not ---"
+                icm_fail "$_f_p/SKILL.md does not open with frontmatter, line 1 is not ---"
             fi
             continue
         fi
         _f_blk="$ICM_TMPDIR/fmblk"
         icm_fm_block "$_f_file" > "$_f_blk"
         if [ ! -s "$_f_blk" ]; then
-            icm_fail "skills/$_f_d/SKILL.md has an empty or unterminated frontmatter block"
+            icm_fail "$_f_p/SKILL.md has an empty or unterminated frontmatter block"
             continue
         fi
         _f_bad=0
@@ -581,36 +592,36 @@ c_frontmatter() {
             [ -n "$_f_k" ] || continue
             if grep -q -E "^ *$_f_k *:" "$_f_blk"; then
                 if [ -z "$(icm_fm_get "$_f_file" "$_f_k")" ]; then
-                    icm_fail "skills/$_f_d/SKILL.md has an empty $_f_k"
+                    icm_fail "$_f_p/SKILL.md has an empty $_f_k"
                     _f_bad=1
                 fi
             else
-                icm_fail "skills/$_f_d/SKILL.md is missing the required key $_f_k"
+                icm_fail "$_f_p/SKILL.md is missing the required key $_f_k"
                 _f_bad=1
             fi
         done < "$_f_req"
         while IFS= read -r _f_b; do
             [ -n "$_f_b" ] || continue
             if grep -q -E "^ *$_f_b *:" "$_f_blk"; then
-                icm_fail "skills/$_f_d/SKILL.md uses the banned key $_f_b"
+                icm_fail "$_f_p/SKILL.md uses the banned key $_f_b"
                 _f_bad=1
             fi
         done < "$_f_ban"
         if [ "$_f_eq" = "true" ]; then
             _f_name=$(icm_fm_get "$_f_file" name)
             if [ "$_f_name" != "$_f_d" ]; then
-                icm_fail "skills/$_f_d/SKILL.md name is '$_f_name', it must equal the directory name '$_f_d'"
+                icm_fail "$_f_p/SKILL.md name is '$_f_name', it must equal the directory name '$_f_d'"
                 _f_bad=1
             fi
         fi
         if ! grep -q -E '^ *user-invocable *:' "$_f_blk"; then
-            icm_warn "skills/$_f_d/SKILL.md has no user-invocable key (hyphen, per BUILD-CONTRACT.md)"
+            icm_warn "$_f_p/SKILL.md has no user-invocable key (hyphen, per BUILD-CONTRACT.md)"
         fi
         if ! grep -q -E '^ *argument-hint *:' "$_f_blk"; then
-            icm_warn "skills/$_f_d/SKILL.md has no argument-hint key"
+            icm_warn "$_f_p/SKILL.md has no argument-hint key"
         fi
         if [ "$_f_bad" -eq 0 ]; then
-            icm_ok "skills/$_f_d/SKILL.md frontmatter is clean"
+            icm_ok "$_f_p/SKILL.md frontmatter is clean"
         fi
     done < "$_f_dirs"
 }
@@ -895,12 +906,15 @@ c_sections() {
     printf '%s\n' '-- sections --'
     sections_of "$TARGET/IDENTITY.md" "required_sections.IDENTITY.md"
     sections_of "$TARGET/CONTEXT.md" "required_sections.CONTEXT.root.md"
+    sections_of "$TARGET/BUSINESS.md" "required_sections.BUSINESS.md"
     _se_md="$ICM_TMPDIR/semd"
     icm_walk_md "$TARGET" > "$_se_md"
     while IFS= read -r _se_r; do
         [ -n "$_se_r" ] || continue
         case "$_se_r" in
             CONTEXT.md) continue ;;
+            */SOP.md)
+                under_nested_root "$(dirname -- "$_se_r")" || sections_of "$TARGET/$_se_r" "required_sections.SOP.md" ;;
             */CONTEXT.md)
                 if nested_root_card "$_se_r"; then
                     sections_of "$TARGET/$_se_r" "required_sections.CONTEXT.root.md"
@@ -915,6 +929,9 @@ c_routes() {
     printf '%s\n' '-- routes --'
     _ro_md="$ICM_TMPDIR/romd"
     icm_walk_md "$TARGET" | grep 'CONTEXT\.md$' > "$_ro_md" || true
+    # The business index is a router too: its Functions table sends an agent
+    # into every function folder.
+    if [ -f "$TARGET/BUSINESS.md" ]; then printf 'BUSINESS.md\n' >> "$_ro_md"; fi
     if [ ! -s "$_ro_md" ]; then
         icm_note "no CONTEXT.md anywhere under the target, route check skipped"
         return 0
@@ -939,7 +956,7 @@ c_routes() {
         route_tokens "$_ro_file" > "$ICM_TMPDIR/rtok"
         # The same tokens, from the Routing section alone: only a routing row
         # sends an agent into a folder. An Outputs row names where a file lands.
-        awk '/^## / { keep = ($0 == "## Routing") } keep == 1 { print }' "$_ro_file" > "$ICM_TMPDIR/rsec"
+        awk '/^## / { keep = ($0 == "## Routing" || $0 == "## Functions") } keep == 1 { print }' "$_ro_file" > "$ICM_TMPDIR/rsec"
         route_tokens "$ICM_TMPDIR/rsec" > "$ICM_TMPDIR/rtokR"
         while IFS= read -r _ro_t; do
             case "$_ro_t" in
@@ -1017,7 +1034,7 @@ skills_placed() {
         esac
         _sp_users="$ICM_TMPDIR/sp.users"
         awk -F "$_sp_tab" -v f="$_sp_s" -v d="$_sp_dir" '
-            $1 != "CONTEXT.md" && index($1, "skills/") != 1 && ($2 == f || $2 == d) { print $1 }' "$_ro_reach" | sort -u > "$_sp_users"
+            $1 != "CONTEXT.md" && $1 != "BUSINESS.md" && index($1, "skills/") != 1 && ($2 == f || $2 == d) { print $1 }' "$_ro_reach" | sort -u > "$_sp_users"
         if [ -z "$_sp_owner" ]; then
             _sp_depts=$(awk '{ p = index($0, "/"); if (p > 0) print substr($0, 1, p - 1) }' "$_sp_users" | sort -u)
             _sp_n=$(printf '%s\n' "$_sp_depts" | awk 'NF { n++ } END { print n + 0 }')
@@ -1080,7 +1097,7 @@ routes_closed() {
     done < "$_rc_dirs"
     while IFS= read -r _rc_r; do
         [ -n "$_rc_r" ] || continue
-        case "$_rc_r" in CONTEXT.md) continue ;; esac
+        case "$_rc_r" in CONTEXT.md|BUSINESS.md) continue ;; esac
         nested_root_card "$_rc_r" && continue
         _rc_cd=$(dirname -- "$_rc_r")
         if awk -F "$_rc_tab" -v me="$_rc_r" -v d="$_rc_cd" '

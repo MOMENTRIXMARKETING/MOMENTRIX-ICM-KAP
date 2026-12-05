@@ -1584,6 +1584,24 @@ icm_tree_raw() {
                     done < "$_t_sub"
                     rm -f "$_t_sub"
                     ;;
+                *)
+                    # A department: a folder whose folders hold job cards. The
+                    # map names those folders, so no card sits off the map.
+                    _t_sub="$ICM_TMPDIR/tree.sub"
+                    for _s_p in "$_t_root/$_t_e"/*/CONTEXT.md; do
+                        [ -f "$_s_p" ] || continue
+                        basename "$(dirname "$_s_p")"
+                    done | sort > "$_t_sub"
+                    _s_n=$(awk 'END { print NR + 0 }' "$_t_sub")
+                    _s_i=0
+                    while IFS= read -r _s_e; do
+                        [ -n "$_s_e" ] || continue
+                        _s_i=$((_s_i + 1))
+                        if [ "$_s_i" -eq "$_s_n" ]; then _s_b='└── '; else _s_b='├── '; fi
+                        icm_tree_line "$_t_lead$_s_b" "$_s_e/" ""
+                    done < "$_t_sub"
+                    rm -f "$_t_sub"
+                    ;;
             esac
         else
             icm_tree_line "$_t_b" "$_t_e" "$(icm_tree_note "$_t_e")"
@@ -1708,6 +1726,11 @@ ICM_EOF
         _bc_ground='`_config/grounding.md`'
     else
         _bc_ground='-'
+    fi
+    # The business index, when the interview wrote one. It routes to every
+    # function folder, so the root table stays short however wide the business.
+    if [ -f "$_bc_target/BUSINESS.md" ]; then
+        printf '| %s | `%s` | %s | %s |\n' "Running a function of the business" "BUSINESS.md" "-" "NEXT"
     fi
     icm_route_row raw/CONTEXT.md "Filing an incoming document" -
     icm_route_row wiki/index.md "Writing or updating a wiki article" "$_bc_ground"
