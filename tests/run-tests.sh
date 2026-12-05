@@ -3073,6 +3073,45 @@ else
     printf 'note no git here, the exit gate tests were skipped\n'
 fi
 
+# The routing graph is closed. A folder a Routing row sends an agent into
+# holds a job card; a job card is routed to; a top-level folder nothing routes
+# to warns, or fails when routes.unrouted_folder says fail.
+RG=$(fixture "closed graph")
+run "$SCRIPTS/icm-plan.sh" --quiet "$RG"
+run "$SCRIPTS/icm-apply.sh" "$RG"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a fresh install has a closed routing graph" 0
+assert_out "the closed graph is reported" "the routing graph is closed"
+
+mkdir -p "$RG/invoicing" "$RG/quoting" "$RG/_scratch" "$RG/loose folder"
+printf 'x\n' > "$RG/loose folder/note.md"
+RG_ROW='| Send an invoice | `invoicing/` | - | NEXT |'
+awk -v row="$RG_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$RG/CONTEXT.md" > "$RG/CONTEXT.tmp" && mv "$RG/CONTEXT.tmp" "$RG/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a routed folder with no job card fails" 1
+assert_out "the cardless folder is named" "CONTEXT.md sends an agent into invoicing/, a folder with no job card"
+assert_out "a top-level folder nothing routes to warns" "warn loose folder/ is on disk and no CONTEXT.md routes to it"
+assert_not_out "a folder that starts with an underscore is plumbing" "_scratch"
+
+printf '# invoicing\n\n## Purpose\n\nSend it.\n\n## Inputs\n\n- none\n\n## Process\n\n1. Send.\n\n## Outputs\n\n- an invoice\n\n## Routing\n\n| When | Go to |\n|---|---|\n| Not this | `../CONTEXT.md` |\n' > "$RG/invoicing/CONTEXT.md"
+cp "$RG/invoicing/CONTEXT.md" "$RG/quoting/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "a job card nothing routes to fails" 1
+assert_out "the unrouted job card is named" "quoting/CONTEXT.md is a job card nothing routes to"
+assert_not_out "a routed job card is not called unrouted" "invoicing/CONTEXT.md is a job card nothing routes to"
+
+RG_ROW='| Price a job | `quoting/CONTEXT.md` | - | NEXT |'
+awk -v row="$RG_ROW" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { print row; done = 1 }' "$RG/CONTEXT.md" > "$RG/CONTEXT.tmp" && mv "$RG/CONTEXT.tmp" "$RG/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "with both cards routed only the loose folder is left, a warning" 0
+sed 's/"unrouted_folder": "warn"/"unrouted_folder": "fail"/' "$ROOT/icm.defaults.json" > "$RG/icm.defaults.json"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "routes.unrouted_folder fail turns the loose folder into a failure" 1
+assert_out "the loose folder is named as a failure" "FAIL loose folder/ is on disk and no CONTEXT.md routes to it"
+rm -rf "$RG/loose folder"
+run "$SCRIPTS/icm-check.sh" --routes "$RG"
+assert_rc "with the loose folder gone the graph is closed again" 0
+
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
 run grep -rniE "$PP_PAT" "$ROOT/scripts" "$ROOT/launchd" "$ROOT/tests" "$ROOT/docs" "$ROOT/README.md" "$ROOT/QUICKSTART.md"

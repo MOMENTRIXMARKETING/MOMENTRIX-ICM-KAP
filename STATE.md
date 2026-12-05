@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Phase 0, one front door, is on branch `claude/brave-maxwell-87ptz7` and waits on review. It ships STATE.md, default-on adapters, the strict adapter check, the state and review_by checks and the exit gate.
+- Pull request 29 on branch `claude/brave-maxwell-87ptz7`: the front door, `STATE.md`, the exit gate, and now the closed routing graph. Draft, waiting on review.
 
 ## Next Action
 
-- Merge the Phase 0 pull request, then start the next row of `ROADMAP.md`: one ledger with typed lines.
+- Build the setup interview that generates function folders for any business. The owner set the shape: no fixed folder list, flat, department skills inside the department. See the business layer row of `ROADMAP.md`.
 
 ## Blockers
 

@@ -12,6 +12,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 - Adapters on by default: `AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` install beside `CLAUDE.md`. Each is the same two line pointer in plain markdown, no import syntax.
 - `scripts/icm-exit-gate.sh`. Fails a branch that changes files and adds no ledger line and no close file. CI runs it on every pull request.
 - The state check, run with `--drift`: warns when `STATE.md` is older than the newest ledger line, and when any file's `review_by` frontmatter date has passed.
+- The closed routing graph, run with `--routes`: a routed folder with no job card fails, a job card nothing routes to fails, a top-level folder nothing routes to warns (or fails when `routes.unrouted_folder` is `fail`).
+- Job cards for the toolkit's own routed folders: `scripts/`, `skills/`, `spec/`, `docs/`, `launchd/`.
 - `ROADMAP.md`, this file, and `docs/audit/baseline.md`.
 - `STATE.md` and `AGENTS.md` in all three worked examples.
 - Secret file patterns in `.gitignore`.

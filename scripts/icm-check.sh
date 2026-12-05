@@ -872,6 +872,8 @@ c_routes() {
     fi
     _ro_bad=0
     : > "$ICM_TMPDIR/depth.notes"
+    _ro_reach="$ICM_TMPDIR/reach"
+    : > "$_ro_reach"
     while IFS= read -r _ro_r; do
         [ -n "$_ro_r" ] || continue
         _ro_file="$TARGET/$_ro_r"
@@ -886,6 +888,10 @@ c_routes() {
             _ro_scope=$(dirname -- "$_ro_scope")
         done
         route_tokens "$_ro_file" > "$ICM_TMPDIR/rtok"
+        # The same tokens, from the Routing section alone: only a routing row
+        # sends an agent into a folder. An Outputs row names where a file lands.
+        awk '/^## / { keep = ($0 == "## Routing") } keep == 1 { print }' "$_ro_file" > "$ICM_TMPDIR/rsec"
+        route_tokens "$ICM_TMPDIR/rsec" > "$ICM_TMPDIR/rtokR"
         while IFS= read -r _ro_t; do
             case "$_ro_t" in
                 ''|http*|'#'*) continue ;;
@@ -905,6 +911,12 @@ c_routes() {
                 else
                     _ro_dest=$(icm_orchestra_normalize . "$_ro_p" 2>/dev/null || printf '')
                 fi
+                if [ ! -e "$_ro_dir/$_ro_p" ] && [ "$_ro_scope" != "." ] && [ -n "$_ro_dest" ]; then
+                    _ro_dest="$_ro_scope/$_ro_dest"
+                fi
+                _ro_kind=other
+                if grep -q -F -x -- "$_ro_t" "$ICM_TMPDIR/rtokR"; then _ro_kind=route; fi
+                [ -z "$_ro_dest" ] || printf '%s\t%s\t%s\n' "$_ro_r" "$_ro_dest" "$_ro_kind" >> "$_ro_reach"
                 _ro_stage=$(basename -- "$_ro_rdir")
                 case "$_ro_stage:$_ro_dest" in
                     [0-9][0-9]-*:"$_ro_rdir"/*/CONTEXT.md)
@@ -922,6 +934,70 @@ c_routes() {
     done < "$_ro_md"
     if [ "$_ro_bad" -eq 0 ]; then
         icm_ok "every routing target in every CONTEXT.md exists on disk"
+    fi
+    routes_closed
+}
+
+# The routing graph is closed in both directions, or an agent goes blind.
+#   cardless  a folder a Routing row sends an agent into holds no job card,
+#             no IDENTITY.md and no index.md
+#   unrouted  a job card no other CONTEXT.md in its workspace points at
+#   stray     a top-level folder with no card and no route, invisible to an
+#             agent. WARN, or FAIL when routes.unrouted_folder is "fail".
+# A name that starts with _ or . is plumbing and is never a working folder.
+routes_closed() {
+    _rc_tab=$(printf '\t')
+    _rc_bad=0
+    _rc_dirs="$ICM_TMPDIR/rc.dirs"
+    awk -F "$_rc_tab" '$3 == "route" { print $2 }' "$_ro_reach" | sort -u > "$_rc_dirs"
+    while IFS= read -r _rc_d; do
+        [ -n "$_rc_d" ] || continue
+        [ -d "$TARGET/$_rc_d" ] || continue
+        case "/$_rc_d" in */_*|*/.*) continue ;; esac
+        [ -f "$TARGET/$_rc_d/CONTEXT.md" ] && continue
+        [ -f "$TARGET/$_rc_d/IDENTITY.md" ] && continue
+        [ -f "$TARGET/$_rc_d/index.md" ] && continue
+        _rc_src=$(awk -F "$_rc_tab" -v d="$_rc_d" '$2 == d { print $1; exit }' "$_ro_reach")
+        icm_fail "$_rc_src sends an agent into $_rc_d/, a folder with no job card. Write $_rc_d/CONTEXT.md"
+        _rc_bad=1
+    done < "$_rc_dirs"
+    while IFS= read -r _rc_r; do
+        [ -n "$_rc_r" ] || continue
+        case "$_rc_r" in CONTEXT.md) continue ;; esac
+        nested_root_card "$_rc_r" && continue
+        _rc_cd=$(dirname -- "$_rc_r")
+        if awk -F "$_rc_tab" -v me="$_rc_r" -v d="$_rc_cd" '
+                $1 == me { next }
+                $2 == d || $2 == me || index($2, d "/") == 1 { hit = 1 }
+                END { exit hit ? 0 : 1 }' "$_ro_reach"; then
+            :
+        else
+            icm_fail "$_rc_r is a job card nothing routes to: no other CONTEXT.md names $_rc_cd/, so no agent will find it"
+            _rc_bad=1
+        fi
+    done < "$_ro_md"
+    _rc_mode=$(icm_json_get "$ICM_DEFAULTS" routes.unrouted_folder 2>/dev/null) || _rc_mode="warn"
+    _rc_stray=0
+    icm_top_entries "$TARGET" > "$ICM_TMPDIR/rc.top"
+    while IFS= read -r _rc_t; do
+        [ -n "$_rc_t" ] || continue
+        [ -d "$TARGET/$_rc_t" ] || continue
+        case "$_rc_t" in _*|.*) continue ;; esac
+        if awk -F "$_rc_tab" -v d="$_rc_t" '
+                $2 == d || index($2, d "/") == 1 { hit = 1 }
+                END { exit hit ? 0 : 1 }' "$_ro_reach"; then
+            continue
+        fi
+        _rc_stray=$((_rc_stray + 1))
+        if [ "$_rc_mode" = "fail" ]; then
+            icm_fail "$_rc_t/ is on disk and no CONTEXT.md routes to it: an agent cannot find it. Route it or remove it"
+            _rc_bad=1
+        else
+            icm_warn "$_rc_t/ is on disk and no CONTEXT.md routes to it: an agent cannot find it. Route it, or give it a job card with /icm-context"
+        fi
+    done < "$ICM_TMPDIR/rc.top"
+    if [ "$_rc_bad" -eq 0 ] && [ "$_rc_stray" -eq 0 ]; then
+        icm_ok "the routing graph is closed: every routed folder has a job card, every job card and top-level folder is routed"
     fi
 }
 

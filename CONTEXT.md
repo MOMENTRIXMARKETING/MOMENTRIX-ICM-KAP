@@ -11,7 +11,7 @@
 | Writing or editing a skill | `skills/` | `docs/skill-authoring.md` |
 | Orchestra | `skills/icm-orchestra/SKILL.md` | `docs/orchestra.md`, `spec/ORCHESTRA.md`, `examples/orchestra-pipeline/` |
 | Changing a budget, skip glob or required section | `icm.defaults.json` | `spec/budgets.md` |
-| Editing interview material | `interview-templates/` | `spec/placeholder-syntax.md` |
+| Editing interview material | `interview-templates/README.md` | `spec/placeholder-syntax.md` |
 | Changing the layer model or conventions | `spec/` | `spec/layers.md` |
 | Changing what counts as evidence | `scripts/check_evidence.py` | `spec/grounding-invariant.md` |
 | Explaining the method to a human | `docs/` | `docs/methodology.md` |

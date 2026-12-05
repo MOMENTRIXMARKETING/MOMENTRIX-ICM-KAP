@@ -49,9 +49,9 @@ momentrix-icm-kap-toolkit/
 | 4a | immutable sources | What is true? |
 | 4b | compiled knowledge and output | What do we know, what did we make? |
 
-## Why layers 2, 4a and 4b are absent
+## Why layers 4a and 4b are absent
 
-The toolkit ships every layer and runs 0, 1, 3 and the loop on itself. It makes a toolkit, not knowledge, so it has no stages, `raw/` or `wiki/`; `examples/` holds worked trees. The checker reports them absent, not failed.
+The toolkit runs layers 0 to 3 and the loop on itself: each routed folder holds a job card. It makes a toolkit, not knowledge, so it has no `raw/` or `wiki/`; `examples/` holds worked trees. The checker reports them absent, not failed.
 
 ## Rules
 

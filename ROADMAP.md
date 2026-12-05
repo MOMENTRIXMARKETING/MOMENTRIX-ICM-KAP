@@ -7,6 +7,7 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Row | What shipped | Gate that passed |
 |---|---|---|
 | Phase 0, front door | Adapters default on and strict, `STATE.md`, Session Close step 0, the state and `review_by` checks, the exit gate in CI, personal paths gone | harness green bar the three root-only cases in `docs/audit/baseline.md`, self check 0 FAIL, the personal path grep returns nothing |
+| Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
 
@@ -14,12 +15,11 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 |---|---|---|---|
 | One ledger | Typed lines (task, call, miss, use, patched, ingest, decision) in one ledger. `wiki/log.md` and folder learning logs become generated views | `icm-loop.sh` reads every type; no hand written second log passes the check | Changes the ledger shape every installed workspace already holds. Needs a migration and a human yes on the shape |
 | One naming system | No numeric folder prefixes; order moves to a table | Orchestra derives order from the table; every example renamed and green | `spec/CONVENTIONS.md` makes the prefix the stage order today. That is a rule book, and only a human edits a rule book |
-| Job card exits | Exit duties in every job card; the check fails a working folder with no card | A planted cardless stage fails | Needs one agreed definition of a working folder, or it fails honest trees |
 | Forget and consolidate | Superseded facts archived with a pointer; closed ledger lines roll up; a consolidate mode in the forge that only restates cited lines | A planted contradiction becomes a proposal, no new fact appears | Builds on the one ledger row |
 | Secrets | A secrets block in `icm.defaults.json`, a failing scan with an allowlist, a pre-commit installer | A planted key fails the check | Next after the ledger; `.gitignore` already covers the file patterns |
 | Contract cleanup | Every open BUILD item in `spec/CLI-CONTRACT.md` built or moved here; the library split into modules; version 1.1.0 | The harness proves behaviour did not change | About thirty open items, each its own commit |
 | Example depth | Full raw and wiki layers with citations in every example | Every example passes `scripts/check_evidence.py` | Content work, no code risk |
-| Business layer | Connections, ops function folders, roles and agent briefs, routines, scorecards, multi-company sandbox, three industry packs, approvals | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
+| Business layer | A setup interview that generates the function folders for any business, no fixed list; flat, three levels at most; a department's own skills live in the department, shared ones at the root; connections, roles, approvals and the scorecard as single files; industry packs as optional examples | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
 | Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix and the decisions queue | Skill lint passes; a planted huge decision queues with a default | Depends on the business layer |
 | Adoption | A rewritten front page, an init command, a docs site, contributor files | A stranger finishes the quickstart inside ten minutes from a clean clone | Written last, so it describes what exists |
 | Self running | Runnable SOP headers, an event spine, replay, closed loop scorecards, an audit trail | A dry run works on three SOPs; replay of the example month passes | Depends on everything above |

@@ -113,3 +113,8 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Patched | .github/workflows/ci.yml | human directed edit, phase 0 one front door, no proposal |
 | 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | phase 0 one front door | ok | 0 |
 | 2026-12-05 | phase 0 one front door: STATE.md, default adapters, strict adapter check, state and review_by checks, exit gate, personal paths removed | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-exit-gate.sh |
+| 2026-12-05 | Miss | 2 | scripts/icm-check.sh | the routes check proved a target existed and nothing more, so a routed folder with no job card, a job card nothing routed to and a folder no route named all passed | close the graph in both directions inside the routes check |
+| 2026-12-05 | Miss | 2 | tests/run-tests.sh | a job card was written into the interview templates folder, which a standing test reserves for .tmpl files, and only the full harness caught it | route to the folder's README instead of carding a folder whose contents are constrained |
+| 2026-12-05 | Patched | scripts/icm-check.sh | human directed edit, closed routing graph, no proposal |
+| 2026-12-05 | Use | icm-context | skills/icm-context/SKILL.md | job cards for the toolkit's routed folders | rework | 1 |
+| 2026-12-05 | closed routing graph: cardless, unrouted and stray folders caught by the routes check; five job cards for the toolkit itself | 2 | customer result | 2 | 0/2/0/0 | 0 | none | scripts/icm-check.sh |

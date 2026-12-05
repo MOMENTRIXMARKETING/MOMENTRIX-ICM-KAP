@@ -10,7 +10,7 @@ Layer 1. Find the job, go to the folder, load only what that folder names.
 | Anything about money or invoices | `finance/CONTEXT.md` | `_config/conventions.md` |
 | Anything about a quote or a customer reply | `sales/CONTEXT.md` | `_config/voice.md` |
 | Anything about listings or the newsletter | `marketing/CONTEXT.md` | `_config/voice.md` |
-| Find out what happened last week | `status.md`, then the department `reports/` | - |
+| Find out what happened last week | `status.md`, then `report.md` and the report it names | - |
 | Check what a hire costs | `_config/rate-card.md` | - |
 | Check how a report must be written | `_config/reporting.md` | - |
 | Understand the workspace | `IDENTITY.md` | - |

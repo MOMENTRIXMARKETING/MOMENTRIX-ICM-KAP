@@ -60,6 +60,10 @@
     "files": ["AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md"],
     "ceiling_chars": 600
   },
+  "routes": {
+    "note": "A top-level folder with no job card and no route is invisible to an agent. warn by default so a fresh retrofit is not failed on your own folders; a business workspace sets fail.",
+    "unrouted_folder": "warn"
+  },
   "frontmatter": {
     "required_keys": ["name", "description"],
     "banned_keys": ["user_invocable", "allowed_tools"],

@@ -2,16 +2,17 @@
 
 Compiled by icm-loop.sh on 2026-12-05 from `_log/LOOP-LEDGER.md`. Overwritten every run. Do not edit: the ledger is the record, this is the count.
 
-Ledger: first line 2026-09-04, 92 days old, 71 dated lines (17 task or call, 6 use, 26 miss).
+Ledger: first line 2026-09-04, 92 days old, 76 dated lines (18 task or call, 7 use, 28 miss).
 
 ## Starvation
 
-Firing. 2 task or use lines and 4 miss lines in the last 7 days.
+Firing. 4 task or use lines and 6 miss lines in the last 7 days.
 
 ## Index
 
 | Name | Kind | Path | Uses 30d | Uses 60d | Last used | Open misses | Max sev | Recurrences | Last patched | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
+| docs | job card | `docs/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | examples/architect-company | job card | `examples/architect-company/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | conventions | rule book | `examples/architect-company/_config/conventions.md` | - | - | - | 0 | 0 | 0 | - | ok |
 | rate-card | rule book | `examples/architect-company/_config/rate-card.md` | - | - | - | 0 | 0 | 0 | - | ok |
@@ -48,7 +49,10 @@ Firing. 2 task or use lines and 4 miss lines in the last 7 days.
 | grounding | rule book | `examples/orchestra-pipeline/_config/grounding.md` | - | - | - | 0 | 0 | 0 | - | ok |
 | style | rule book | `examples/orchestra-pipeline/_config/style.md` | - | - | - | 0 | 0 | 0 | - | ok |
 | voice | rule book | `examples/orchestra-pipeline/_config/voice.md` | - | - | - | 0 | 0 | 0 | - | ok |
-| icm-context | skill | `skills/icm-context/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
+| launchd | job card | `launchd/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
+| scripts | job card | `scripts/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
+| skills | job card | `skills/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
+| icm-context | skill | `skills/icm-context/SKILL.md` | 1 | 1 | 2026-12-05 | 0 | 0 | 0 | - | ok |
 | icm-forge | skill | `skills/icm-forge/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-09-04 | archive |
 | icm-log | skill | `skills/icm-log/SKILL.md` | 2 | 4 | 2026-12-05 | 0 | 0 | 0 | 2026-11-25 | ok |
 | icm-loop | skill | `skills/icm-loop/SKILL.md` | 0 | 0 | 2026-09-10 | 0 | 0 | 0 | - | archive |
@@ -58,6 +62,7 @@ Firing. 2 task or use lines and 4 miss lines in the last 7 days.
 | icm-stage | skill | `skills/icm-stage/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | icm-sync | skill | `skills/icm-sync/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | icm-wiki | skill | `skills/icm-wiki/SKILL.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
+| spec | job card | `spec/CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | - | archive |
 | spec/layers.md | other | `spec/layers.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-09-04 | ok |
 | scripts/icm_lib.sh | other | `scripts/icm_lib.sh` | 0 | 0 | - | 4 | 2 | 0 | 2026-09-10 | hole |
 | scripts/icm-loop.sh | other | `scripts/icm-loop.sh` | 0 | 0 | - | 0 | 0 | 0 | 2026-11-25 | ok |
@@ -67,8 +72,8 @@ Firing. 2 task or use lines and 4 miss lines in the last 7 days.
 | BUILD-CONTRACT.md | other | `BUILD-CONTRACT.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-11-25 | ok |
 | CONTEXT.md | other | `CONTEXT.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | spec/authority-model.md | other | `spec/authority-model.md` | 0 | 0 | - | 1 | 1 | 0 | - | ok |
-| tests/run-tests.sh | other | `tests/run-tests.sh` | 0 | 0 | - | 2 | 2 | 0 | - | hole |
-| scripts/icm-check.sh | other | `scripts/icm-check.sh` | 0 | 0 | - | 2 | 2 | 0 | - | hole |
+| tests/run-tests.sh | other | `tests/run-tests.sh` | 0 | 0 | - | 3 | 2 | 0 | - | hole |
+| scripts/icm-check.sh | other | `scripts/icm-check.sh` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | launchd/README.md | other | `launchd/README.md` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 | .github/workflows/ci.yml | other | `.github/workflows/ci.yml` | 0 | 0 | - | 0 | 0 | 0 | 2026-12-05 | ok |
 

@@ -199,7 +199,7 @@ Report only. Never writes inside the target. **KEEP.** This includes every Orche
 | `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it. Every file in `adapters.files` that exists mentions `IDENTITY.md` and the Session Close and stays under `adapters.ceiling_chars`, else FAIL. No such file at all is a WARN |
 | `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), and no file's `review_by` frontmatter date has passed (WARN) |
 | `sections` | `--sections` | required sections from `icm.defaults.json` |
-| `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note |
+| `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note. Then the graph is closed: a folder a Routing row names holds a `CONTEXT.md`, `IDENTITY.md` or `index.md`, else FAIL; a job card no other `CONTEXT.md` in its workspace names is a FAIL; a top-level folder with no route is a WARN, or a FAIL when `routes.unrouted_folder` is `fail`. Names that start with `_` or `.` are plumbing and exempt |
 | `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail |
 | `fences` | `--fences` | markdown code fences balanced |
 | `placeholders` | `--placeholders` | no unfilled double-brace placeholder survives in live prose |
