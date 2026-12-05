@@ -10,6 +10,7 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Business interview | `BUSINESS.md` answer sheet and `scripts/icm-business.sh`: the rows decide the folders, no fixed list; flat, a department then a function at most; skills checked where they live | a bakery and a builder built from their own sheets in the harness, both full checks 0 FAIL |
 | Business index held | Connections and roles in `BUSINESS.md`, `SCORECARD.md`, standing approvals with end dates in `GOAL.md` | stray connection, ownerless function, unbuilt function, missing scorecard row and dateless approval each caught in the harness |
 | Secrets | A `secrets` block in `icm.defaults.json`, `scripts/icm-secrets.sh` with an allowlist, a staged mode and a pre-commit hook installer, run in CI | a planted key fails the scan and the hook blocks the commit, in the harness |
+| Contract audit | All 45 BUILD items in `spec/CLI-CONTRACT.md` read against the code: 42 built, 3 partial and closed | `docs/audit/build-items.md`; routing closure proven per archetype in the harness |
 | Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
@@ -19,7 +20,7 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | One ledger | Typed lines (task, call, miss, use, patched, ingest, decision) in one ledger. `wiki/log.md` and folder learning logs become generated views | `icm-loop.sh` reads every type; no hand written second log passes the check | Changes the ledger shape every installed workspace already holds. Needs a migration and a human yes on the shape |
 | One naming system | No numeric folder prefixes; order moves to a table | Orchestra derives order from the table; every example renamed and green | `spec/CONVENTIONS.md` makes the prefix the stage order today. That is a rule book, and only a human edits a rule book |
 | Forget and consolidate | Superseded facts archived with a pointer; closed ledger lines roll up; a consolidate mode in the forge that only restates cited lines | A planted contradiction becomes a proposal, no new fact appears | Builds on the one ledger row |
-| Contract cleanup | Every open BUILD item in `spec/CLI-CONTRACT.md` built or moved here; the library split into modules; version 1.1.0 | The harness proves behaviour did not change | About thirty open items, each its own commit |
+| Contract cleanup, the rest | Tests for the five built and untested behaviours in `docs/audit/build-items.md`; the library split into modules; version 1.1.0 | The harness proves behaviour did not change | The split touches every script; its own pull request |
 | Example depth | Full raw and wiki layers with citations in every example | Every example passes `scripts/check_evidence.py` | Content work, no code risk |
 | Business layer | Industry packs as optional examples; one real business on floor line 5 of `GOAL.md` | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
 | Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix and the decisions queue | Skill lint passes; a planted huge decision queues with a default | Depends on the business layer |
@@ -32,6 +33,7 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 1. Pull requests 1, 19 and 21 are open and overlap this roadmap. Merge, rebase or close each.
 2. The ledger shape change: migrate installed workspaces in place, or read both shapes for one release.
 3. Numeric prefixes: confirm the rule book change before any folder is renamed.
+4. Three places where `spec/CLI-CONTRACT.md` disagrees with the code or with itself, listed in `docs/audit/build-items.md`. Rule on each.
 
 ## What will not be built
 

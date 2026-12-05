@@ -547,34 +547,42 @@ fi
 # Routing closure: every path the root CONTEXT.md points at is installed by the
 # manifest or already on disk. This does not compare two sources, it asserts the
 # one remaining source is internally closed.
-D=$(fixture t-closure)
-icm_body_context_root "$D" > "$WORK/ctx.md"
-awk -F'`' '/^\| / { for (i = 2; i <= NF; i += 2) { if ($i != "") print $i } }' "$WORK/ctx.md" \
-    | sort -u > "$WORK/ctx.routes"
-ROUTEBAD=""
-while IFS= read -r _rt; do
-    [ -n "$_rt" ] || continue
-    case "$_rt" in
-        */)
-            if icm_manifest | awk -v d="$_rt" 'index($2, d) == 1 { f = 1 } END { exit f ? 0 : 1 }'; then
+# Each archetype is rendered and held to its own manifest, so a route to a path
+# another archetype installs cannot pass.
+_closure_keep=${ICM_ARCHETYPE:-}
+for _ca in quick full wiki; do
+    D=$(fixture "t-closure $_ca")
+    ICM_ARCHETYPE=$_ca
+    export ICM_ARCHETYPE
+    icm_body_context_root "$D" > "$WORK/ctx.md"
+    awk -F'`' '/^\| / { for (i = 2; i <= NF; i += 2) { if ($i != "") print $i } }' "$WORK/ctx.md" \
+        | sort -u > "$WORK/ctx.routes"
+    ROUTEBAD=""
+    while IFS= read -r _rt; do
+        [ -n "$_rt" ] || continue
+        case "$_rt" in
+            */)
+                if icm_manifest "$_ca" | awk -v d="$_rt" 'index($2, d) == 1 { f = 1 } END { exit f ? 0 : 1 }'; then
+                    continue
+                fi
+                ROUTEBAD="$ROUTEBAD $_rt"
                 continue
-            fi
-            ROUTEBAD="$ROUTEBAD $_rt"
+                ;;
+            */*|*.md) ;;
+            *) continue ;;
+        esac
+        if icm_manifest "$_ca" | awk -v p="$_rt" '$2 == p { f = 1 } END { exit f ? 0 : 1 }' || [ -e "$D/$_rt" ]; then
             continue
-            ;;
-        */*|*.md) ;;
-        *) continue ;;
-    esac
-    if [ -n "$(icm_role_of "$_rt")" ] || [ -e "$D/$_rt" ]; then
-        continue
+        fi
+        ROUTEBAD="$ROUTEBAD $_rt"
+    done < "$WORK/ctx.routes"
+    if [ -z "$ROUTEBAD" ]; then
+        t_pass "$_ca: every routing target in the generated root CONTEXT.md is installed or exists"
+    else
+        t_fail "$_ca: every routing target in the generated root CONTEXT.md is installed or exists" "dangling:$ROUTEBAD"
     fi
-    ROUTEBAD="$ROUTEBAD $_rt"
-done < "$WORK/ctx.routes"
-if [ -z "$ROUTEBAD" ]; then
-    t_pass "every routing target in the generated root CONTEXT.md is installed or exists"
-else
-    t_fail "every routing target in the generated root CONTEXT.md is installed or exists" "dangling:$ROUTEBAD"
-fi
+done
+if [ -n "$_closure_keep" ]; then ICM_ARCHETYPE=$_closure_keep; export ICM_ARCHETYPE; else unset ICM_ARCHETYPE; fi
 
 # ------------------------------------------------------------ 13 dirty repo --
 
@@ -3453,6 +3461,11 @@ if command -v git >/dev/null 2>&1; then
     run "$SCRIPTS/icm-secrets.sh" --install-hook "$SX"
     assert_out "an existing hook is kept, never overwritten" "already exists and was kept"
 fi
+
+run "$SCRIPTS/icm-rollback.sh" --plan x "$WORK"
+assert_rc "rollback refuses apply's --plan flag as a usage error" 2
+run "$SCRIPTS/icm-rollback.sh" --dry-run "$WORK"
+assert_rc "rollback refuses apply's --dry-run flag as a usage error" 2
 
 # The pattern is built from halves so this file does not match itself.
 PP_PAT="drop""box|mac""book|man""nion"
