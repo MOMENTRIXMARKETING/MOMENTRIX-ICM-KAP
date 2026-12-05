@@ -162,3 +162,6 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | scope fork | the owner ruled the building agent decides by fast, accurate, no drift | goal line 5 proven on the public example, real businesses stay in private workspaces; ledger reshape, prefix removal and library split dropped; pull requests 1, 19, 21 closed, 21's security step ported; three contract text drifts fixed to match the code; approval points keep their default | yes |
 | 2026-12-05 | Use | docs | docs/CONTEXT.md | owner rulings applied | ok | 0 |
 | 2026-12-05 | rulings applied: goal line 5 met on a seven day example, roadmap cut, contract text matches the code, decisions queue empty | 2 | ship date | 1 | 0/0/0/0 | 1 | none | GOAL.md |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | forget and consolidate | ok | 0 |
+| 2026-12-05 | Use | skills | skills/CONTEXT.md | forget and consolidate | ok | 0 |
+| 2026-12-05 | forget and consolidate: icm-loop.sh --consolidate turns a wiki contradiction into a quoted proposal, flags an Outdated block with no pointer and rolls old ledger months up to a count, writing nothing | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-loop.sh |

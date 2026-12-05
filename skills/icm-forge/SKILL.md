@@ -3,7 +3,7 @@ name: icm-forge
 version: 1.0.0
 description: "This skill should be used when the user asks to 'run the forge', 'what are we getting wrong', 'do the weekly review', 'read the ledger for patterns', 'which skills are dying', 'show the proposals', or 'approve that proposal', and by the weekly cron whose prompt is exactly '/icm-forge run'. Reads _log/LOOP-LEDGER.md and the index icm-loop.sh compiles from it, ranks the rule books, job cards and skills that keep missing by severity, applies the kill rules, and writes the smallest edit that would have prevented each miss to _log/FORGE-PROPOSALS.md. It proposes. The human approves. It never edits a rule book, a job card or a skill on its own."
 user-invocable: true
-argument-hint: "run | show | approve"
+argument-hint: "run | show | approve | consolidate"
 ---
 
 # ICM Forge
@@ -252,6 +252,21 @@ printf '| %s | Patched | %s | %s |\n' "$(date +%Y-%m-%d)" "$BOOK" "$FPID" >> _lo
 Every miss against that path dated before this line is closed. A miss dated the same day as the patch, or after it, counts open, because the index cannot order two lines that share a date. A miss after it is open again, and one that starts `RECURRENCE:` is the fix failing.
 
 ---
+
+## Mode: consolidate
+
+Forgetting, done by pointer and never by deletion. Run it in the weekly review, after `run`:
+
+```sh
+sh "$ICM_HOME/scripts/icm-loop.sh" --consolidate .
+```
+
+It reads `wiki/` and the record and writes nothing. It prints one proposal block for every pair of table rows that give one fact two values, one for every `Status: Outdated` block with no `Superseded by` line, and then the months of the ledger old enough to roll up. Exit 0 nothing to propose, 1 at least one proposal, 2 refused.
+
+1. Append each printed `## FP-` block to the proposals file, byte for byte. Do not reword the evidence, do not add a line, do not pick a winner the block did not pick. The evidence here is wiki lines, quoted with path and line number, and that is the one exception to the ledger being the entire input.
+2. Add no fact. If you know which value is right and no file on disk says so, you do not know it. The fix is a new source in `raw/`, then `/icm-wiki`.
+3. On `approve`, the edit is a Status block from `$ICM_HOME/spec/grounding-invariant.md` in the section that holds the older line. The old value stays on the page. A section that carries a Status block is retired, and the next run stays quiet about its rows.
+4. Paste the roll up table into the weekly review block. The old lines stay in the ledger. A reader takes the count and skips them.
 
 ## Mode: auto
 
