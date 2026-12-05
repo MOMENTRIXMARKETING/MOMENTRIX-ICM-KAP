@@ -79,6 +79,7 @@ CREATE - absent, apply would write these
   IDENTITY.md                        layer 0 identity, absent
   CONTEXT.md                         layer 1 routing, absent
   STATE.md                           handoff state, absent
+  GOAL.md                            goal contract, absent
   AGENTS.md                          adapter, a pointer to IDENTITY.md, absent
   GEMINI.md                          adapter, a pointer to IDENTITY.md, absent
   .cursorrules                       adapter, a pointer to IDENTITY.md, absent
@@ -106,7 +107,7 @@ SURVEY - folders in your tree, and whether they look like they want a job card
   (no folders of your own to survey)
 
 ok   plan written: /home/you/new-project/.icm/plan.txt
-ok   CREATE 15   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 0
+ok   CREATE 16   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 0
 note plan wrote only .icm/plan.txt. until you run apply, .icm/ is not in your
 note .gitignore, so git status will show it as untracked. nothing else in your
 note project changed.
@@ -128,6 +129,7 @@ stamp:    20260830T055152Z-51685
 ok   created  IDENTITY.md
 ok   created  CONTEXT.md
 ok   created  STATE.md
+ok   created  GOAL.md
 ok   created  AGENTS.md
 ok   created  GEMINI.md
 ok   created  .cursorrules
@@ -141,7 +143,7 @@ ok   created  _log/FORGE-PROPOSALS.md
 ok   created  CLAUDE.md
 ok   created  .gitignore
 
-ok   created 15   modified 0   parked 0   skipped 0
+ok   created 16   modified 0   parked 0   skipped 0
 ok   manifest: /home/you/new-project/.icm/backup/20260830T055152Z-51685/manifest.txt
 
 ok   icm-check.sh ran on the result:
@@ -235,7 +237,7 @@ note nothing above is written by apply. job cards are written one at a time
 note with /icm-context, in conversation, and nothing moves by default.
 
 ok   plan written: /home/you/acme-api/.icm/plan.txt
-ok   CREATE 12   COLLIDE 1   ADOPT 2   SKIP 0   REFUSE 0   SURVEY 2
+ok   CREATE 13   COLLIDE 1   ADOPT 2   SKIP 0   REFUSE 0   SURVEY 2
 note plan wrote only .icm/plan.txt. until you run apply, .icm/ is not in your
 note .gitignore, so git status will show it as untracked. nothing else in your
 note project changed.
@@ -373,7 +375,7 @@ note nothing above is written by apply. job cards are written one at a time
 note with /icm-context, in conversation, and nothing moves by default.
 
 ok   plan written: /home/you/shared-drive/.icm/plan.txt
-ok   CREATE 15   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 7
+ok   CREATE 16   COLLIDE 0   ADOPT 0   SKIP 0   REFUSE 0   SURVEY 7
 ```
 
 Folder names with spaces are handled, which is why the plan file is tab separated.

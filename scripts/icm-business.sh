@@ -153,7 +153,7 @@ $(val "$B_JUDGED")
 
 ## Escalation
 
-Stop and queue it for the owner when a step needs money out, a message sent outside the business, a delete, or anything this page does not cover.
+Call the owner only on a call the root `GOAL.md` lists. Anything else: decide, act, log it. A step this page does not cover is a miss line in the ledger, not a stop.
 ICM_EOF
     put "$B_F/CONTEXT.md" <<ICM_EOF
 # $B_NAME - Job Card
@@ -174,7 +174,8 @@ $(val "$B_PURPOSE")
 
 1. Read \`SOP.md\`. Do the steps in order.
 2. Use only the skills this card lists. A skill this function alone uses lives in a skills folder here; a shared one lives at the root.
-3. On the way out, rewrite the root \`STATE.md\` and run the Session Close in the root \`CONTEXT.md\`.
+3. Work until the job is done. Call the owner only on a call the root \`GOAL.md\` lists.
+4. On the way out, rewrite the root \`STATE.md\` and run the Session Close in the root \`CONTEXT.md\`.
 
 ## Outputs
 

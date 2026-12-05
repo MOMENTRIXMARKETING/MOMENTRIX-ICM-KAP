@@ -770,6 +770,18 @@ auto_patch_fence() {
 c_state() {
     printf '%s\n' '-- state --'
     [ -f "$TARGET/IDENTITY.md" ] || return 0
+    # The contract that lets an agent run without asking: done lines and calls.
+    if [ -f "$TARGET/GOAL.md" ]; then
+        sections_of "$TARGET/GOAL.md" "required_sections.GOAL.md"
+        _st_dl=$(awk -F '|' '/^## / { on = ($0 == "## Goal"); next } on == 1 && /^\| *[0-9]/ { n++ } END { print n + 0 }' "$TARGET/GOAL.md")
+        if [ "$_st_dl" -eq 0 ]; then
+            icm_note "GOAL.md holds no done line yet. Write them before the work starts: an agent with no done line has nothing to run to"
+        else
+            icm_ok "GOAL.md holds $_st_dl done line(s)"
+        fi
+    else
+        icm_note "no GOAL.md: an agent here has no done line to run to and no list of when to call the owner"
+    fi
     _st_f="$TARGET/STATE.md"
     if [ ! -f "$_st_f" ]; then
         icm_warn "no STATE.md: nothing tells the next agent where the work stands"

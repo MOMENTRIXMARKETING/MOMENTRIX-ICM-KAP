@@ -314,6 +314,7 @@ your project
   IDENTITY.md               layer 0, where am I                      every archetype
   CONTEXT.md                layer 1, where do I go                   every archetype
   STATE.md                  the handoff, where the work stands       every archetype
+  GOAL.md                   the contract: done lines and the calls   every archetype
   AGENTS.md, GEMINI.md      adapters, a two line pointer each        every archetype
   .cursorrules              adapter, the same pointer                every archetype
   .github/copilot-instructions.md  adapter, the same pointer         every archetype

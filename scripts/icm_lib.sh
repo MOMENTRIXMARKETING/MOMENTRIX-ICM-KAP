@@ -1426,6 +1426,7 @@ icm_manifest() {
 create IDENTITY.md quick
 create CONTEXT.md quick
 create STATE.md quick
+create GOAL.md quick
 create AGENTS.md quick
 create GEMINI.md quick
 create .cursorrules quick
@@ -1490,6 +1491,8 @@ icm_tree_note() {
         CONTEXT.md)  printf '# layer 1 - routing\n' ;;
         CLAUDE.md)   printf '# adapter - aliases IDENTITY.md\n' ;;
         STATE.md)    printf '# the handoff - where the work stands\n' ;;
+        GOAL.md)     printf '# the contract - done, purpose, calls\n' ;;
+        BUSINESS.md) printf '# the business index - one row per function\n' ;;
         AGENTS.md|GEMINI.md|.cursorrules) printf '# adapter - points at IDENTITY.md\n' ;;
         _config)     printf '# layer 3 - rule books\n' ;;
         raw)         printf '# layer 4a - immutable sources\n' ;;
@@ -1750,10 +1753,11 @@ If the job is not in the table, the table is incomplete. Say so before you impro
 1. Read `IDENTITY.md`. That is the map.
 2. Read this file. Pick the row that matches the job.
 3. Read `STATE.md`. That is where the last agent left the work.
-4. Read the job card the row points to, and the rule book in the Load first column.
-5. Inspect the derived workflow and backlinks with: sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-view .
-6. Do the work. Nothing else loads unless the job card says to load it.
-7. Run Session Close only after actual execution. Read-only preflight, graph, ambiguity, MISSING, and refusal write nothing and skip it.
+4. Read `GOAL.md`. Work until its done lines pass. Call the owner only on a call it lists; anything else, decide, act and log it.
+5. Read the job card the row points to, and the rule book in the Load first column.
+6. Inspect the derived workflow and backlinks with: sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-view .
+7. Do the work. Nothing else loads unless the job card says to load it.
+8. Run Session Close only after actual execution. Read-only preflight, graph, ambiguity, MISSING, and refusal write nothing and skip it.
 
 For Orchestra, a run permits declared Outputs and close entries in the existing `_log/LOOP-LEDGER.md` only. Placement proposals are reported for separate human handling, never written during the run.
 ICM_EOF
@@ -2255,6 +2259,65 @@ Before your last reply, run the Session Close in `CONTEXT.md`. This file is a po
 ICM_EOF
 }
 
+# The contract. It is what lets an agent run with no human in the loop: the
+# done lines say when to stop, the calls say the only times to ask.
+icm_body_goal() {
+    _bg_target=$(icm_abspath "$1")
+    printf '%s\n\n' "# $(basename "$_bg_target") - Goal"
+    cat <<'ICM_EOF'
+The contract every task here inherits. An agent works until every done line passes. It does not stop to ask permission. It calls the owner on the calls below and on nothing else.
+
+## Goal
+
+Not written yet. One sentence, then the done lines. Each done line names the command or the file that proves it.
+
+| # | Done line | Kind | Proof |
+|---|---|---|---|
+
+## Purpose
+
+Not written yet. Why this exists, the number it moves, the date.
+
+## Budget ceiling
+
+Zero until the owner sets one. Under the ceiling needs no call.
+
+## Lanes
+
+| Who | Owns | Never touches |
+|---|---|---|
+
+## Standing approvals
+
+An action the owner has already signed, with its cap and its end date. A signed class is never asked again before that date.
+
+| Class | Signed | Cap | Sunset |
+|---|---|---|---|
+
+## Calls
+
+The only doors to the owner. Every call arrives as a decision: the situation, two options, a recommendation, what happens on silence.
+
+| Call | Fires when | On silence |
+|---|---|---|
+| Irreversible | money out, a message sent outside, a delete, legal, pricing or hiring with no standing approval, or spend over the ceiling | never proceeds |
+| Anchor breach | a number in Purpose leaves its band | proceeds, flagged in the ledger |
+| Two strikes | the same done line fails review twice, or one blocker beats two workarounds | that work stops, the rest continues |
+| Target doubt | evidence that a done line is wrong | that line pauses, the rest continues |
+| Scope fork | two valid routes far apart in cost, or a risk to the name | the default the call names |
+
+Anything else: decide, act, log one line in `_log/LOOP-LEDGER.md`. Blocked is not failed: try two other routes to the same done line before a call. A done line is never weakened to get past a blocker.
+
+## Use check
+
+Not written yet. How real use is proven, and the date it is checked.
+
+## Sunset
+
+Not written yet. The date this goal is checked again or stopped.
+ICM_EOF
+}
+
 # The handoff. Session Start reads it, Session Close step 0 rewrites it. It
 # holds where the work stands and nothing else: history is the ledger's.
 icm_body_state() {
@@ -2366,6 +2429,7 @@ icm_render() {
         IDENTITY.md)              icm_body_identity "$2" ;;
         CONTEXT.md)               icm_body_context_root "$2" ;;
         STATE.md)                 icm_body_state "$2" ;;
+        GOAL.md)                  icm_body_goal "$2" ;;
         AGENTS.md|GEMINI.md|.cursorrules|.github/copilot-instructions.md) icm_body_adapter ;;
         _config/conventions.md)   icm_body_conventions ;;
         _config/glossary.md)      icm_body_glossary ;;
@@ -2534,6 +2598,7 @@ icm_reason() {
         IDENTITY.md)  printf 'layer 0 identity, absent\n' ;;
         CONTEXT.md)   printf 'layer 1 routing, absent\n' ;;
         STATE.md)     printf 'handoff state, absent\n' ;;
+        GOAL.md)      printf 'goal contract, absent\n' ;;
         AGENTS.md|GEMINI.md|.cursorrules|.github/copilot-instructions.md) printf 'adapter, a pointer to IDENTITY.md, absent\n' ;;
         _config/*)    printf 'layer 3 rule book, absent\n' ;;
         raw/*)        printf 'layer 4a job card, absent\n' ;;

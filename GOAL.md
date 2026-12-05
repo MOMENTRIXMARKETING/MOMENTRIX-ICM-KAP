@@ -56,6 +56,20 @@ Zero dollars. Any paid tool, service or connector is a call to the owner first.
 2. Merge, rebase or close pull requests 1, 19 and 21. Default on silence: left open, untouched.
 3. Which real business runs line 5, and its sign-ins. No default: only the owner can.
 
+## Calls
+
+The only doors to the owner. Every call is a decision: the situation, two options, a recommendation, what happens on silence.
+
+| Call | Fires when | On silence |
+|---|---|---|
+| Irreversible | a merge, a push outside the branch, a delete, paid spend, a rule book change with no standing approval | never proceeds |
+| Anchor breach | an anchor above leaves its band | proceeds, flagged in the ledger |
+| Two strikes | the same line fails review twice, or one blocker beats two workarounds | that work stops, the rest continues |
+| Target doubt | evidence that a locked line is wrong | that line pauses, the rest continues |
+| Scope fork | two valid routes far apart in cost, or a risk to the name | the default the call names |
+
+Anything else: decide, act, log it. Blocked is not failed: two other routes to the same line before a call. A line is never weakened to pass.
+
 ## Use check
 
 2026-12-19: are lines 3 and 4 green, and has a real workspace been scaffolded from the interview. Unused by 2027-01-16, fix it or retire the goal.

@@ -128,3 +128,5 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | skill placement: department skills in the department, shared at the root, four placement failures caught by the routes check; GOAL.md locked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-check.sh |
 | 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | business interview: answer sheet, generator, bakery and builder fixtures | ok | 0 |
 | 2026-12-05 | business interview: BUSINESS.md rows decide the function folders, no fixed list; department skills now frontmatter checked | 2 | customer result | 2 | 0/1/0/0 | 0 | none | scripts/icm-business.sh |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | goal contract installed in every workspace with the five calls | ok | 0 |
+| 2026-12-05 | goal contract: GOAL.md installs everywhere, Session Start says run to done and call only on a listed call, function folders point at it | 2 | customer result | 2 | 0/0/0/0 | 0 | none | scripts/icm_lib.sh |

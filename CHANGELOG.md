@@ -17,7 +17,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 - Skill placement, run with `--routes`: a department's own skills live in `<dept>/skills/`, shared ones at the root. The check fails a department skill no job card there lists, a department using another department's skill, a root skill only one department uses, and one name in two places.
 - `scripts/icm-business.sh` and the `BUSINESS.md` answer sheet. One row per function the business runs, in its own words; the script creates each function folder with a job card and a `SOP.md`, and a department card where a row names a department. No fixed list of functions ships. The root routes to `BUSINESS.md`, the routes check reads its Functions table, and the map lists the functions inside a department.
 - The frontmatter check reads a department's own skills as well as the root ones.
-- `GOAL.md`, the locked contract every task inherits.
+- `GOAL.md` installs in every workspace: done lines, purpose, ceiling, lanes, standing approvals and the five calls to the owner. Session Start reads it and tells the agent to run to done and call only on a listed call. The check requires its sections and counts its done lines. Function folders point at it instead of stopping for approval.
+- `GOAL.md` at the toolkit root, the locked contract every task here inherits.
 - The auto patch: the forge may create or edit a skill with no approval under five conditions in `spec/authority-model.md`. The check fences every `AP-` patched line and requires a saved prior version; the index gives `revert` when a miss follows an auto patch. `forge.auto_patch.enabled` turns it off.
 - `ROADMAP.md`, this file, and `docs/audit/baseline.md`.
 - `STATE.md` and `AGENTS.md` in all three worked examples.

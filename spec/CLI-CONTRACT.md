@@ -197,7 +197,7 @@ Report only. Never writes inside the target. **KEEP.** This includes every Orche
 | `frontmatter` | `--frontmatter` | `skills/<name>/SKILL.md` keys and name-equals-dirname |
 | `budgets` | `--budgets` | legacy character and line ceilings plus ordered `path_budgets` rules from `icm.defaults.json`; first path match wins |
 | `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it. Every file in `adapters.files` that exists mentions `IDENTITY.md` and the Session Close and stays under `adapters.ceiling_chars`, else FAIL. No such file at all is a WARN |
-| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), and no file's `review_by` frontmatter date has passed (WARN). Every patched line whose id starts `AP-` names a `SKILL.md` under a skills folder and has `<id>.prev` under `forge.auto_patch.versions`, else FAIL; any `AP-` line is a FAIL when `forge.auto_patch.enabled` is not `true` |
+| `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `GOAL.md`, when present, has its required sections and its done lines are counted (none is a note); `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), and no file's `review_by` frontmatter date has passed (WARN). Every patched line whose id starts `AP-` names a `SKILL.md` under a skills folder and has `<id>.prev` under `forge.auto_patch.versions`, else FAIL; any `AP-` line is a FAIL when `forge.auto_patch.enabled` is not `true` |
 | `sections` | `--sections` | required sections from `icm.defaults.json` |
 | `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note. Then the graph is closed: a folder a Routing row names holds a `CONTEXT.md`, `IDENTITY.md` or `index.md`, else FAIL; a job card no other `CONTEXT.md` in its workspace names is a FAIL; a top-level folder with no route is a WARN, or a FAIL when `routes.unrouted_folder` is `fail`. Names that start with `_` or `.` are plumbing and exempt. Then skill placement: a `SKILL.md` under `<dept>/skills/` is named on a job card inside that department and on none outside it, a root skill that exactly one department's cards name is a FAIL, and one skill name in two places is a FAIL |
 | `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail |
@@ -830,6 +830,7 @@ The archetype names match `skills/icm-scaffold/SKILL.md` exactly. There are thre
 | `IDENTITY.md` | create | yes | yes | yes |
 | `CONTEXT.md` | create | yes | yes | yes |
 | `STATE.md` | create | yes | yes | yes |
+| `GOAL.md` | create | yes | yes | yes |
 | `AGENTS.md` | create | yes | yes | yes |
 | `GEMINI.md` | create | yes | yes | yes |
 | `.cursorrules` | create | yes | yes | yes |

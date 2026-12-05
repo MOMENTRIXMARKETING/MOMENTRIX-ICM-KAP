@@ -167,7 +167,7 @@ SURVEY - folders in your tree, and whether they look like they want a job card
 | 01 - research notes/           | staged   |     3 | yes          | /icm-context one "01 - research notes"
 | assets/                        | none     |     1 | no           | asset-only, nothing to route
 
-ok   CREATE 14   COLLIDE 0   ADOPT 1   SKIP 0   REFUSE 0   SURVEY 2
+ok   CREATE 15   COLLIDE 0   ADOPT 1   SKIP 0   REFUSE 0   SURVEY 2
 ```
 
 Say plainly that `ADOPT` is not a no-op: those files are edited in place, inside the markers, after a backup. Plan's closing note already tells the user that `.icm/` is not in `.gitignore` until apply runs, so do not contradict it.

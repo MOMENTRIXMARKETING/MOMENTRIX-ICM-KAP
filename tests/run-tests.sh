@@ -2995,6 +2995,22 @@ for FD_A in AGENTS.md GEMINI.md .cursorrules .github/copilot-instructions.md; do
     assert_out "$FD_A points at the Session Close" "1"
 done
 assert_file "a fresh install writes STATE.md" "$FD/STATE.md"
+assert_file "a fresh install writes the goal contract" "$FD/GOAL.md"
+run grep -c '^| Irreversible \|^| Anchor breach \|^| Two strikes \|^| Target doubt \|^| Scope fork ' "$FD/GOAL.md"
+assert_out "the goal contract lists the five calls to the owner" "5"
+run grep -F "Call the owner only on a call it lists" "$FD/CONTEXT.md"
+assert_rc "Session Start tells the agent to run to done and not stop to ask" 0
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a goal with no done line is said, not failed" "GOAL.md holds no done line yet"
+printf '| 1 | the till balances every night | FLOOR | the till report |\n' > "$FD/goal.row"
+awk -v f="$FD/goal.row" '{ print } /^\|---\|---\|---\|---\|$/ && done == 0 { while ((getline l < f) > 0) print l; done = 1 }' "$FD/GOAL.md" > "$FD/GOAL.tmp" && mv "$FD/GOAL.tmp" "$FD/GOAL.md"
+rm -f "$FD/goal.row"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a done line is counted" "GOAL.md holds 1 done line(s)"
+sed 's/^## Calls$/## Phone/' "$FD/GOAL.md" > "$FD/GOAL.tmp" && mv "$FD/GOAL.tmp" "$FD/GOAL.bak" && cp "$FD/GOAL.md" "$FD/GOAL.keep" && mv "$FD/GOAL.bak" "$FD/GOAL.md"
+run "$SCRIPTS/icm-check.sh" --drift "$FD"
+assert_out "a goal with no Calls section fails" "GOAL.md is missing a required section: ## Calls"
+mv "$FD/GOAL.keep" "$FD/GOAL.md"
 run grep -c 'STATE.md' "$FD/CONTEXT.md"
 assert_out "the installed CONTEXT.md names STATE.md at start and close" "2"
 run "$SCRIPTS/icm-check.sh" "$FD"
@@ -3269,6 +3285,8 @@ BIZ_EOF
 biz_build "$BD" "builder"
 assert_file "builder: quoting exists because the builder listed it" "$BD/quoting/SOP.md"
 assert_nofile "builder: no baking folder" "$BD/baking/CONTEXT.md"
+run grep -F "Call the owner only on a call the root" "$BD/quoting/SOP.md"
+assert_rc "builder: a procedure sends the agent to the goal's calls, not to approval" 0
 run grep -F "quotes won" "$BD/quoting/SOP.md"
 assert_rc "builder: the procedure carries the number the function is judged on" 0
 

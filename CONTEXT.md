@@ -30,7 +30,7 @@ For the Orchestra view, run `sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-vie
 
 1. Read `IDENTITY.md`, the map.
 2. Pick one Routing row.
-3. Read `STATE.md`: where the last agent left the work.
+3. Read `STATE.md`: where the last agent left the work. Read `GOAL.md`: run to its done lines, call the owner only on its Calls.
 4. Before writing, read `BUILD-CONTRACT.md`; it binds every path here.
 5. Load only the row's Load first material.
 6. Do the work.
