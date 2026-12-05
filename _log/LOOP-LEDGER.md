@@ -138,3 +138,5 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Miss | 2 | scripts/icm-check.sh | a nested workspace's business index was not read as a router, so its function cards failed the toolkit's own check | every BUSINESS.md in the walk is a router, not only the root one |
 | 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | worked trade business example | rework | 1 |
 | 2026-12-05 | worked example: a trade business built by the generator from its answer sheet, one job walked from enquiry to paid on invented data | 2 | customer result | 2 | 0/1/0/0 | 0 | none | examples/trade-business/BUSINESS.md |
+| 2026-12-05 | Use | icm-log | skills/icm-log/SKILL.md | secrets scan | ok | 0 |
+| 2026-12-05 | secrets scan: named patterns and an allowlist in the defaults file, staged mode, hook installer, CI step | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-secrets.sh |

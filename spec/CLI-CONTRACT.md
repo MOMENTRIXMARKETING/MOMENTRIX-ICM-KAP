@@ -461,6 +461,20 @@ Report only. Needs git. Fails, exit 1, when the commits since the base ref chang
 the target and add no line to `log.ledger` and no file under `log.closes`. Exit 0 when the close
 is on record or nothing changed, 2 on usage or environment. CI runs it on every pull request.
 
+### 3.5c `icm-secrets.sh`
+
+```
+usage: icm-secrets.sh [--staged] [--install-hook] [target-dir]
+```
+
+Report only. Scans the files git tracks under the target, or every file where there is no git,
+against `secrets.patterns` in `icm.defaults.json`. Each pattern is `name::extended regex`. A
+path matching `secrets.allow_paths` is skipped; a line carrying a `secrets.allow_markers` string
+is cleared. A finding prints the file, the line number and the pattern name and never the line.
+`--staged` scans only what is staged. `--install-hook` writes a pre-commit hook that runs the
+staged scan; an existing hook is kept and nothing is written. Exit 0 clean, 1 a finding, 2 usage
+or environment. CI runs it on every pull request.
+
 ### 3.5b `icm-business.sh`
 
 ```

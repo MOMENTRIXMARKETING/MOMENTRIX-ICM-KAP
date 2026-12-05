@@ -80,6 +80,18 @@
     "banned_keys": ["user_invocable", "allowed_tools"],
     "name_must_equal_dirname": true
   },
+  "secrets": {
+    "patterns": [
+      "private-key::-----BEGIN [A-Z ]*PRIVATE KEY-----",
+      "aws-access-key::AKIA[0-9A-Z]{16}",
+      "github-token::gh[pousr]_[A-Za-z0-9]{36}",
+      "slack-token::xox[baprs]-[A-Za-z0-9-]{10,}",
+      "api-key-sk::sk-[A-Za-z0-9_-]{24,}",
+      "assigned-secret::(password|passwd|secret|token|api_key|apikey)[[:space:]]*[:=][[:space:]]*['\"][A-Za-z0-9+/_=-]{16,}['\"]"
+    ],
+    "allow_paths": ["*.pdf", "*.png", "*.jpg"],
+    "allow_markers": ["icm:not-a-secret"]
+  },
   "log": {
     "ledger": "_log/LOOP-LEDGER.md",
     "runlog": "_log/LOOP-RUNLOG-<task>.md",

@@ -131,3 +131,4 @@ jobs:
           ICM_HOME=$(pwd)
           export ICM_HOME
           sh "$ICM_HOME/scripts/icm-exit-gate.sh" "origin/$BASE_REF" .
+          sh "$ICM_HOME/scripts/icm-secrets.sh" .
