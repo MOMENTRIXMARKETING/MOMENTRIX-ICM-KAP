@@ -15,6 +15,7 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 ### Added
 
 - `docs/audit/build-items.md`: all 45 BUILD items in the CLI contract read against the code.
+- Assertions for every built behaviour the audit found unheld, including a forced backup stamp collision and a manifest with a repeated row.
 - `scripts/icm-secrets.sh` and the `secrets` block in `icm.defaults.json`: a failing scan for key, token and password shaped lines, with an allowlist, a staged mode and a pre-commit hook installer. It names the file, line and pattern and never prints the value. CI runs it on every pull request.
 - `STATE.md`, the handoff. Installed by every archetype. Session Start reads it, Session Close step 0 rewrites it. Required sections live in `icm.defaults.json`.
 - Adapters on by default: `AGENTS.md`, `GEMINI.md`, `.cursorrules` and `.github/copilot-instructions.md` install beside `CLAUDE.md`. Each is the same two line pointer in plain markdown, no import syntax.

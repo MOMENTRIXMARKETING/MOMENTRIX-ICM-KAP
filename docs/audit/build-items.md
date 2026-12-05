@@ -18,9 +18,9 @@ Run 2026-12-05 against `main` after pull request 31. `spec/CLI-CONTRACT.md` carr
 | Routing closure test | The test rendered the quick archetype only and compared it with every archetype's manifest, so a route to another archetype's path could pass | The test renders quick, full and wiki, each against its own manifest |
 | The harness list | The same routing closure row | Closed by the same change |
 
-## Built and still untested
+## Built and untested at the audit, asserted since
 
-Two behaviours exist and no assertion in `tests/run-tests.sh` holds them: apply refusing a backup stamp that already exists, and rollback stopping at the first FAIL for a path. Both need a forced collision to reach. The other three found by the audit (the survey table, apply's closing check summary, rollback's hint) are asserted now.
+The audit found five behaviours that existed with no assertion in `tests/run-tests.sh`. All five are held now: the survey table, apply's closing check summary, rollback's hint, apply refusing a backup stamp that already exists, and rollback stopping at the first FAIL for a path. The last two are reached by a forced collision: a pinned date with a shared pid, and a manifest with a repeated row.
 
 ## Drift in the contract's own text
 
