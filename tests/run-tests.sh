@@ -3408,6 +3408,35 @@ assert_out "the dateless approval is named" "a standing approval has no end date
 sed '/send a payment reminder/d' "$BD/GOAL.md" > "$BD/GOAL.tmp" && mv "$BD/GOAL.tmp" "$BD/GOAL.md"
 rm -f "$BD/row.tmp"
 
+# The decisions queue: a question for the owner waits with a default and a date.
+cp "$BD/STATE.md" "$BD/STATE.keep"
+run grep -c 'then `Default:` what happens on silence' "$BD/STATE.md"
+assert_out "a fresh handoff states the shape of a decision" "1"
+run grep -c 'A call that can wait does not stop the work' "$BD/GOAL.md"
+assert_out "the goal contract says queue it and carry on" "1"
+dq_set() {
+    awk -v l="$1" '{ print } /^## Decisions Waiting/ { print ""; print l }' "$BD/STATE.keep" > "$BD/STATE.md"
+}
+dq_set '- Change the supplier. Default: stay with the current one. By: 2099-01-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a queued decision is reported with its date" "ok   STATE.md: a decision waits until 2099-01-01: Change the supplier"
+dq_set '- Change the supplier.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision with no default is caught" "warn STATE.md: a decision waits with no Default, so it waits forever. Say what happens on silence: Change the supplier"
+dq_set '- Change the supplier. Default: stay with the current one.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision with no date is caught" "warn STATE.md: a decision has no By date (YYYY-MM-DD), so nothing ever ends the wait: Change the supplier"
+dq_set '- Change the supplier. Default: stay with the current one. By: 2020-02-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision past its date hands the agent its default" "a decision passed its date 2020-02-01 unanswered. Its default applies now: take it, log a call line, clear the row: Change the supplier"
+dq_set '- Sign the lease. Default: none, only the owner can. By: 2020-02-01.'
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_out "a decision only the owner can make is raised again, never taken" "a decision only the owner can make passed its date 2020-02-01. Raise it again: Sign the lease"
+assert_not_out "an owner only decision never has a default applied" "Its default applies now"
+mv "$BD/STATE.keep" "$BD/STATE.md"
+run "$SCRIPTS/icm-check.sh" --drift "$BD"
+assert_not_out "an empty queue says nothing" "a decision"
+
 printf 'edited by hand\n' > "$BD/quoting/SOP.md"
 run "$SCRIPTS/icm-business.sh" "$BD"
 assert_out "a second run keeps what is there" "note kept     quoting/SOP.md"

@@ -765,6 +765,51 @@ auto_patch_fence() {
     [ "$_ap_bad" -eq 1 ] || icm_ok "all $_ap_n auto patch(es) stayed inside the fence and can be undone"
 }
 
+# The decisions queue. A question for the owner waits in STATE.md with what
+# happens on silence and the date that takes effect. With no default it waits
+# forever, and so does the agent behind it. `Default: none` is an honest answer
+# for the few only the owner can give: it is reported, never taken.
+decisions_queue() {
+    _dq_now=$(icm_today)
+    awk '
+        /^## / { on = ($0 == "## Decisions Waiting"); next }
+        on == 1 && /^- / {
+            t = substr($0, 3)
+            if (t ~ /^none[ .]*$/) next
+            d = "-"; by = "-"
+            if (match(t, /Default: */)) {
+                r = substr(t, RSTART + RLENGTH)
+                d = (r ~ /^(none|None|waits|Waits)/) ? "owner" : "set"
+            }
+            if (match(t, /By: *[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) {
+                by = substr(t, RSTART + RLENGTH - 10, 10)
+            }
+            sub(/[ .]*Default:.*$/, "", t)
+            if (length(t) > 90) t = substr(t, 1, 90) "..."
+            printf "%s\t%s\t%s\n", d, by, t
+        }' "$1" > "$ICM_TMPDIR/state.dq"
+    while IFS="$ICM_TAB" read -r _dq_d _dq_by _dq_t; do
+        [ -n "$_dq_t" ] || continue
+        if [ "$_dq_d" = "-" ]; then
+            icm_warn "STATE.md: a decision waits with no Default, so it waits forever. Say what happens on silence: $_dq_t"
+            continue
+        fi
+        if [ "$_dq_by" = "-" ]; then
+            icm_warn "STATE.md: a decision has no By date (YYYY-MM-DD), so nothing ever ends the wait: $_dq_t"
+            continue
+        fi
+        if [ "$(printf '%s\n%s\n' "$_dq_by" "$_dq_now" | sort | head -n 1)" = "$_dq_by" ] && [ "$_dq_by" != "$_dq_now" ]; then
+            if [ "$_dq_d" = "owner" ]; then
+                icm_warn "STATE.md: a decision only the owner can make passed its date $_dq_by. Raise it again: $_dq_t"
+            else
+                icm_warn "STATE.md: a decision passed its date $_dq_by unanswered. Its default applies now: take it, log a call line, clear the row: $_dq_t"
+            fi
+        else
+            icm_ok "STATE.md: a decision waits until $_dq_by: $_dq_t"
+        fi
+    done < "$ICM_TMPDIR/state.dq"
+}
+
 # The handoff and the shelf life. STATE.md is where the work stands; when the
 # ledger holds a newer line than its Updated date, the last agent left without
 # writing the handoff. review_by is a date a fact promised to be re-read by.
@@ -835,6 +880,7 @@ c_state() {
         else
             icm_ok "STATE.md ($_st_up) is as new as the ledger ($_st_new)"
         fi
+        decisions_queue "$_st_f"
     fi
     auto_patch_fence
     _st_today=$(icm_today)

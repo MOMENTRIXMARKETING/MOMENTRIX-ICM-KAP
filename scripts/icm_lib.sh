@@ -2308,6 +2308,8 @@ The only doors to the owner. Every call arrives as a decision: the situation, tw
 
 Anything else: decide, act, log one line in `_log/LOOP-LEDGER.md`. Blocked is not failed: try two other routes to the same done line before a call. A done line is never weakened to get past a blocker.
 
+A call that can wait does not stop the work. Put it in `STATE.md` under Decisions Waiting with its default and a date, and carry on. When the date passes unanswered, take the default and log a call line.
+
 ## Use check
 
 Not written yet. How real use is proven, and the date it is checked.
@@ -2339,6 +2341,8 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 - none
 
 ## Decisions Waiting
+
+One line each: the question, then `Default:` what happens on silence, then `By:` the date that takes effect.
 
 - none
 

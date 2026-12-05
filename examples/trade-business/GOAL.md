@@ -53,6 +53,8 @@ The only doors to the owner. Every call arrives as a decision: the situation, tw
 
 Anything else: decide, act, log one line in `_log/LOOP-LEDGER.md`. Blocked is not failed: try two other routes to the same done line before a call. A done line is never weakened to get past a blocker.
 
+A call that can wait does not stop the work. Put it in `STATE.md` under Decisions Waiting with its default and a date, and carry on. When the date passes unanswered, take the default and log a call line.
+
 ## Use check
 
 EXAMPLE. Seven dated days of task lines in the ledger. Checked 2026-12-31.
