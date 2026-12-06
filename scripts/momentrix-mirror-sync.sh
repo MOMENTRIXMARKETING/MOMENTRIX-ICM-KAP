@@ -3,8 +3,24 @@
 # Workspace -> mirror folder. Additive. Set ICM_WORKSPACE (the source) and
 # ICM_MIRROR_DIR (the destination). MIRROR_SRC and MIRROR_DEST still win when
 # set. Additive. Never deletes on
-# the mirror side. Local Desktop/MOMENTRIX is the one truth. This only
-# pushes, it never pulls back.
+# the mirror side. The GitHub brain is the truth (ruled 2026-12-06). The mirror
+# folder is a mirror of it, never the truth. This only pushes, it never pulls
+# back.
+#
+# DIFF GUARD. A push never overwrites a mirror file that is newer than what it
+# last wrote. Where the mirror copy differs from the source, the push is
+# REFUSED for that file when either of these holds:
+#   - the mirror copy was modified after the last clean push (the stamp file
+#     ICM_MIRROR_STAMP, default $L/_log/mirror-sync.stamp, touched only by a
+#     run with no conflict and no failed copy), or
+#   - the mirror copy is not older than the source (it used to be skipped
+#     without a word).
+# Each refusal is a CONFLICT line in the log and on stderr, the run lists every
+# conflicting file at the end, finishes the other files, leaves the stamp where
+# it was, and exits 3. A human then keeps one side. MIRROR_FORCE=1 overwrites
+# anyway and logs FORCED for each file. The test is content (cmp) plus
+# modified time on the mirror copy, which is what the cloud sync client sets on
+# a server side edit. No run calls any cloud API.
 # rsync is not used: a cloud storage provider can break its temp
 # file rename.
 # POSIX sh only: the scheduled task and this toolkit both invoke these
@@ -24,6 +40,7 @@
 L="${MIRROR_SRC:-${ICM_WORKSPACE:-$HOME/Desktop/MOMENTRIX}}"
 M="${MIRROR_DEST:-${ICM_MIRROR_DIR:-$HOME/icm-mirror}}"
 LOG="${MIRROR_LOG:-$L/_log/mirror-sync.log}"
+STAMP="${MIRROR_STAMP:-${ICM_MIRROR_STAMP:-$L/_log/mirror-sync.stamp}}"
 TS=$(date "+%Y-%m-%d %H:%M")
 
 log_line() {
@@ -99,11 +116,37 @@ LIST=$(mktemp "${TMPDIR:-/tmp}/mirror-sync.XXXXXX") || exit 1
 trap 'rm -f "$LIST"' EXIT
 COPIED=0
 FAILED=0
+CONFLICTS=0
+CONFLICT_LIST=$(mktemp "${TMPDIR:-/tmp}/mirror-conflicts.XXXXXX") || exit 1
+trap 'rm -f "$LIST" "$CONFLICT_LIST"' EXIT
 cd "$L" || exit 1
 find . -type f ! -name ".DS_Store" ! -name "._*" ! -path "./_to_delete/*" ! -path "*/node_modules/*" ! -path "*/.git/*" > "$LIST"
 while IFS= read -r f; do
     t="$M/${f#./}"
-    if [ ! -f "$t" ] || [ "$f" -nt "$t" ]; then
+    _forced=0
+    if [ -f "$t" ] && ! cmp -s "$f" "$t"; then
+        # The mirror copy differs from the source: decide before any write.
+        _why=""
+        if [ -f "$STAMP" ] && [ "$t" -nt "$STAMP" ]; then
+            _why="mirror copy was modified after the last clean push"
+        elif [ ! "$f" -nt "$t" ]; then
+            _why="mirror copy is not older than the source"
+        fi
+        if [ -n "$_why" ]; then
+            if [ "${MIRROR_FORCE:-0}" = "1" ]; then
+                _forced=1
+                log_line "FORCED ${f#./}  overwriting a mirror copy that differs ($_why)"
+                printf '%s\n' "$TS  FORCED ${f#./}  overwriting a mirror copy that differs ($_why)" >&2
+            else
+                CONFLICTS=$((CONFLICTS+1))
+                printf '%s\n' "${f#./}" >> "$CONFLICT_LIST"
+                log_line "CONFLICT ${f#./}  NOT overwritten: $_why"
+                printf '%s\n' "$TS  CONFLICT ${f#./}  NOT overwritten: $_why" >&2
+                continue
+            fi
+        fi
+    fi
+    if [ ! -f "$t" ] || [ "$f" -nt "$t" ] || [ "$_forced" = "1" ]; then
         mkdir -p "$(dirname "$t")" 2>/dev/null
         if try_cp "$f" "$t"; then
             COPIED=$((COPIED+1))
@@ -132,7 +175,21 @@ done < "$LIST"
 
 LC=$(find "$L" -type f ! -name "._*" ! -path "*/_to_delete/*" | wc -l | tr -d " ")
 MC=$(find "$M" -type f ! -name "._*" | wc -l | tr -d " ")
-log_line "synced $COPIED, failed $FAILED, tree $LC, mirror $MC"
-echo "synced $COPIED, failed $FAILED, tree $LC, mirror $MC"
+log_line "synced $COPIED, failed $FAILED, conflicts $CONFLICTS, tree $LC, mirror $MC"
+echo "synced $COPIED, failed $FAILED, conflicts $CONFLICTS, tree $LC, mirror $MC"
+if [ "$CONFLICTS" -gt 0 ]; then
+    _msg="MIRROR CONFLICTS $CONFLICTS: the mirror copy of each file below changed after the last push and was NOT overwritten. Keep one side, then run again."
+    log_line "$_msg"
+    printf '%s\n' "$TS  $_msg" >&2
+    while IFS= read -r _cf; do
+        log_line "  conflict: $_cf"
+        printf '%s\n' "  conflict: $_cf" >&2
+    done < "$CONFLICT_LIST"
+fi
 [ "$FAILED" -gt 0 ] && exit 2
+[ "$CONFLICTS" -gt 0 ] && exit 3
+# A clean run moves the stamp. A run with a conflict or a failed copy leaves it,
+# so a mirror edit made before the next clean run is still caught.
+mkdir -p "$(dirname "$STAMP")" 2>/dev/null || true
+touch "$STAMP" 2>/dev/null || true
 exit 0
