@@ -154,7 +154,8 @@ printf 'work: %s\n\n' "$WORK"
 
 printf '%s\n' '-- syntax --'
 for F in "$SCRIPTS"/icm_lib.sh "$SCRIPTS"/icm-check.sh "$SCRIPTS"/icm-plan.sh \
-         "$SCRIPTS"/icm-apply.sh "$SCRIPTS"/icm-rollback.sh "$ROOT"/tests/run-tests.sh \
+         "$SCRIPTS"/icm-apply.sh "$SCRIPTS"/icm-rollback.sh "$SCRIPTS"/icm-init.sh \
+         "$SCRIPTS"/icm-business.sh "$SCRIPTS"/icm-loop.sh "$ROOT"/tests/run-tests.sh \
          "$ROOT"/tests/orchestra-tests.sh; do
     B=$(basename "$F")
     if [ ! -f "$F" ]; then
@@ -3823,6 +3824,41 @@ run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT"
 assert_out "skill lint passes on every toolkit skill" "warn 0   FAIL 0"
 run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT/examples/trade-business"
 assert_out "skill lint passes on the worked example's skills" "warn 0   FAIL 0"
+
+# --- init: one command from an empty folder to a checked workspace -------------
+IN_W="$WORK/init ws/new co"
+IN_T0=$(date +%s)
+run "$SCRIPTS/icm-init.sh" --pack trades "$IN_W"
+IN_T1=$(date +%s)
+assert_rc "init with a pack on a folder that does not exist yet exits 0" 0
+assert_out "init ends on a clean check" "FAIL 0"
+assert_out "init says what to open next" "installed and checked. Open IDENTITY.md"
+assert_file "init: the map is written" "$IN_W/IDENTITY.md"
+assert_file "init: the goal contract is written" "$IN_W/GOAL.md"
+assert_file "init: the pack's last function has its procedure" "$IN_W/invoicing/SOP.md"
+IN_FAST=0
+[ $((IN_T1 - IN_T0)) -lt 600 ] && IN_FAST=1
+assert_eq "init finishes well inside ten minutes" "1" "$IN_FAST"
+run "$SCRIPTS/icm-init.sh" "$IN_W"
+assert_rc "init run again on its own workspace changes nothing and exits 0" 0
+IN_P=$(fixture "init plain")
+run "$SCRIPTS/icm-init.sh" --archetype wiki "$IN_P"
+assert_rc "init with no sheet and an archetype exits 0" 0
+assert_file "init: the wiki archetype brings its index" "$IN_P/wiki/index.md"
+IN_L=$(fixture "init live")
+printf '# Mine\n\nMy own routing.\n' > "$IN_L/CONTEXT.md"
+run "$SCRIPTS/icm-init.sh" "$IN_L"
+assert_rc "init on a folder with a colliding file stops before the apply, exit 1" 1
+assert_out "init names the plan to read" "the plan needs a decision, so nothing was applied"
+assert_nofile "init applied nothing over a collision" "$IN_L/IDENTITY.md"
+run grep -c "My own routing." "$IN_L/CONTEXT.md"
+assert_out "init left the user's file byte for byte" "1"
+run "$SCRIPTS/icm-init.sh" --pack no-such-pack "$WORK/init ws/none"
+assert_rc "init with an unknown pack exits 2" 2
+run "$SCRIPTS/icm-init.sh" --bogus "$IN_P"
+assert_rc "init with an unknown flag exits 2" 2
+run "$SCRIPTS/icm-init.sh" --help
+assert_rc "init --help exits 0" 0
 
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.

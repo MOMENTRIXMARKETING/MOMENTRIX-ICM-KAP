@@ -11,6 +11,24 @@ learned from your sources, and every fact it writes has to exist in a source fir
 Nothing here is a framework. It is markdown files, POSIX `sh` scripts, and ten skills that
 know how to write and check both.
 
+## Start in one command
+
+Clone it, point `ICM_HOME` at the clone, and run one command on an empty folder:
+
+```sh
+git clone https://github.com/MOMENTRIXMARKETING/MOMENTRIX-ICM-KAP.git
+ICM_HOME="$(pwd)/MOMENTRIX-ICM-KAP"
+sh "$ICM_HOME/scripts/icm-init.sh" --pack trades my-business
+```
+
+That builds a workspace from a starting answer sheet, installs the context layer around it and
+checks it. `sh "$ICM_HOME/scripts/icm-business.sh" --packs` lists the sheets. No pack fits? Drop
+`--pack`, and write your own rows in `BUSINESS.md` first or add them after. Then open
+`my-business/IDENTITY.md`.
+
+On a folder that already holds your files it plans, stops before writing, and tells you where
+the plan is.
+
 **In a hurry?** [`QUICKSTART.md`](QUICKSTART.md) is the sixty-second path for all three ways in
 and Orchestra, with captured install and retrofit output and real Orchestra command shapes.
 

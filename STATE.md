@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull requests 40 and 41 wait on CI. Skill lint is built on a branch stacked on 41.
+- Pull request 42 carries packs and skill lint and waits on CI. The init command is built on a branch stacked on it.
 
 ## Next Action
 
-- Adoption, the next row in `ROADMAP.md`: an init command first.
+- Self running, the next row in `ROADMAP.md`.
 
 ## Blockers
 

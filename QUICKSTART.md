@@ -36,6 +36,13 @@ ICM_HOME="${ICM_HOME:-${CLAUDE_PLUGIN_ROOT:-$HOME/src/momentrix-icm-kap-toolkit}
 }
 ```
 
+In a hurry, on an empty folder, one command runs the business build, the plan, the apply and
+the check in order and stops before the apply if anything needs a decision:
+
+```sh
+sh "$ICM_HOME/scripts/icm-init.sh" --pack trades my-business
+```
+
 Five scripts, and there are no others. All five take the target directory as a positional
 argument, defaulting to `.`, and all five answer `--help`.
 

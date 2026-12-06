@@ -16,6 +16,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Added
 
+- `scripts/icm-init.sh`: one command from an empty folder to a checked workspace. It runs the business build, the plan, the apply and the check in order and stops before the apply when the plan needs a decision.
+- `CONTRIBUTING.md` and `SECURITY.md`.
 - Skill lint, under `icm-check.sh --frontmatter`: a mode a skill offers in `argument-hint` and never names in its body warns, and so does a skill with no heading after its frontmatter.
 - Industry packs: `examples/packs` holds a filled answer sheet for trades, a bakery, professional services and an online store. `icm-business.sh --packs` lists them from the disk and `--pack NAME` copies one into a folder with no sheet and builds it. A sheet that exists is never replaced.
 - One company, one workspace: a relative Markdown link that lands inside another workspace fails `icm-check.sh --links`, naming it.

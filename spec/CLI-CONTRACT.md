@@ -523,6 +523,20 @@ and the sheet is kept. A name with a slash, a leading dot or a leading dash, or 
 is refused, exit 2. With `--dry-run` nothing is copied. A pack is a start: every row is the
 owner's to change, and a row the pack does not hold is added the same way as any other.
 
+### 3.5d `icm-init.sh`
+
+```
+usage: icm-init.sh [--pack NAME] [--archetype quick|full|wiki] [-h|--help] [target-dir]
+```
+
+One command from an empty folder to a checked workspace. It holds no logic of its own: it runs
+`icm-business.sh` when `--pack` is given or the target holds a `BUSINESS.md`, then
+`icm-plan.sh --quiet`, then `icm-apply.sh`, then `icm-check.sh`, and every write is made by the
+script that owns it. A target that does not exist is created. When the plan exits 1 it stops
+before the apply, writes nothing but the plan, and names `.icm/plan.txt`: a live project is a
+decision. Exit 0 installed and the check is clean, 1 the plan or the check is waiting on the
+user, 2 a usage error, a target that is not a directory, or a step that refused.
+
 ### 3.6 `icm-loop.sh`
 
 ```
@@ -1301,6 +1315,7 @@ back.
 | forget and consolidate | A copy of `examples/trade-business` with a second article giving one price a new value: `--consolidate` exits 1, prints a proposal quoting both rows with path and line number, names the article with the older `Updated` date as the one to mark, and every quoted row is found in the file it names. An `Outdated` block with no pointer is a second proposal. No file in the workspace changes. With a Status block in the older section the run exits 0 and prints `none`. Two articles with no `Updated` dates are sent to `Disputed`. A proposals file already holding id 03 for the day makes the next id 04. A month older than `loop.archive_days` is one roll up row and a month inside it is not. The example itself exits 0. |
 | industry packs | `--packs` lists every folder under `examples/packs` holding a sheet. Each pack, copied by `--pack` into an empty folder and run through plan and apply, passes the full check with no FAIL. The trades pack holds a procedure for leads, quoting, scheduling, delivery and invoicing; the bakery pack makes no quoting folder. A target with a sheet refuses a pack and keeps its sheet, a name with a slash and an unknown name exit 2, `--dry-run` copies nothing. A link from one built pack into another fails `--links` naming the other workspace, and a link to a loose file outside any workspace does not. |
 | skill lint | A skill offering `plan \| ship` with a heading for `plan` alone warns naming `ship`. A skill with no heading after its frontmatter warns. A skill naming its modes in backticks, one of them taking an argument, is clean. Every toolkit skill and every skill in the worked trade example passes with no warn. |
+| init | `icm-init.sh --pack trades` on a folder that does not exist creates it, exits 0, ends on a check with no FAIL, and takes well under ten minutes. A second run exits 0. `--archetype wiki` with no sheet installs the wiki index. A folder holding its own `CONTEXT.md` exits 1 before the apply, with no `IDENTITY.md` written and the user's file byte for byte. An unknown pack and an unknown flag exit 2. |
 | closes folder | A fixture with a ledger and a `log.closes` folder holding two close files by two agents, a README, a file with no date in its name and a link out of the folder: `--starve` counts both close files in the window, `--index` prints the Closes line, calls the sev 3 miss in a close file a hole on its rule book, never reads the README, the undated name or the link, and leaves the ledger byte identical. A workspace `log.closes` of `../outside` exits 2 naming the key. A workspace with no folder prints no Closes line. |
 | path keys confined | A workspace `log.skill_index` of `../outside.md`, `/tmp/x.md` or `a/../../x.md` makes `icm-loop.sh --index`, `icm-check.sh`, `icm-plan.sh`, `icm-apply.sh` and `icm-rollback.sh` exit 2 naming the key, and no file appears beside the workspace or at `/tmp/x.md`. A `log.ledger` of `../ledger.md` makes `--starve` exit 2 before it reads. A value starting with `-`, holding a newline, a space or a `..` part, an empty one, a `<` `>` pair other than `<task>`, a home folder, a new key under `log` and an entry of a list there are each refused at load naming the full key. `<task>` and a deeper relative path still load, and the loop writes the index where a confined key says. A toolkit file with a bad path key is refused naming that file. At use, a committed `_log` that is a symlink and a `log.skill_index` through a symlinked folder each make `--index` exit 2 naming the key with no index written outside, and a `log.skill_index` of `.git/hooks/pre-commit` exits 2 naming the `never_write` entry and leaves the hook byte for byte, while `--starve`, which writes nothing, still runs. `.GIT/hooks/pre-commit` and `.Git/hooks/pre-commit` exit 2 naming `.git` the same way, and a workspace `never_write` entry `Keep*` refuses an index under `keepme`, named as written. A `log.skill_index` whose last part is a symlink to a folder outside, a committed `_log/SKILL-INDEX.md` that is such a symlink, and a last part linking to `.git/hooks` each exit 2 with nothing written where the link points; a `log.skill_index` naming a folder exits 2 with nothing written inside it; a `_log/LOOP-LEDGER.md` that is a symlink makes `--starve` exit 2 before it reads. Section 3.0 names every entry of `ICM_PATH_KEYS` in `scripts/icm_lib.sh`. |
 
