@@ -684,7 +684,14 @@ check and before `STAMP` is taken, which is before pass 1. A mutex scoped to pas
 close the race, because pass 2 dispatches on pass 1's verdicts and never re-checks the disk;
 the race is between one run's pass 1 and another run's pass 2.
 
-- If the lock exists, exit 2 with `FAIL another apply is running in this target`.
+- `mkdir` alone is not the mutex. A `mkdir` that checks for the folder and then creates it
+  reports success to both runs of a race, and uutils coreutils 0.10.0, the userland on Ubuntu
+  26.04, does: two bare `mkdir` calls on one path both exited 0 in 681 of 2000 races on a hosted
+  runner. So after `mkdir` succeeds the run claims the lock by creating the `pid` file with
+  noclobber on, `( set -C; ... > "$TARGET/.icm/lock/pid" )`. The shell opens that file with
+  `O_EXCL` itself, no utility is asked, and exactly one run gets it.
+- If the lock exists, or the claim is lost, exit 2 with `FAIL another apply is running in this
+  target`. A run that lost the claim releases nothing: the lock is the winner's.
 - The lock directory holds a `pid` file with the pid and the UTC start time.
 - Release it in the existing trap, not a second bare `trap`, which would replace the cleanup
   handler and leak the work directory:

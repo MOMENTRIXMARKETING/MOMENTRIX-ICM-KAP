@@ -4,11 +4,10 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- The concurrent apply race: it failed once on the dash job and has not been reproduced. A hunt replays it on the runner from a throwaway branch named claude/race-hunt.
+- none
 
 ## Next Action
 
-- Read the race hunt results, fix the root cause with a test that fails without the fix, and log the Patched line.
 - Run the toolkit on a private workspace and let its ledger name the next row.
 
 ## Blockers

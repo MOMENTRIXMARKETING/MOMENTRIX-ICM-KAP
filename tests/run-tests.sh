@@ -793,6 +793,37 @@ assert_same "the locked-out apply changed nothing" "$D/CLAUDE.md" "$WORK/lock.or
 assert_nofile "the locked-out apply wrote no managed file" "$D/IDENTITY.md"
 rmdir "$D/.icm/lock" 2>/dev/null || rm -rf "$D/.icm/lock"
 
+# mkdir alone is not a mutex everywhere. A mkdir that looks for the folder and
+# then creates it tells both runs of a race that they made it, and one
+# userland on a hosted runner does. That is what let two applies through: the
+# second stored the first one's output as the pre-image and the original was
+# gone. The shim below is that mkdir, played to the loser of the race: the
+# lock is held, with its owner written inside, and mkdir still says yes.
+D=$(fixture "t-lying mkdir")
+printf '# Acme\n\nTHE ONLY COPY OF OUR RULES\n' > "$D/CLAUDE.md"
+cp "$D/CLAUDE.md" "$WORK/lying.orig"
+run "$SCRIPTS/icm-plan.sh" "$D" --quiet
+mkdir -p "$D/.icm/lock" "$WORK/lying bin"
+printf 'pid 1\nstarted 2026-01-01T00:00:00Z\n' > "$D/.icm/lock/pid"
+LM_REAL=$(command -v mkdir)
+{
+    printf '#!/bin/sh\n'
+    printf 'for last; do :; done\n'
+    printf 'case "$1" in -*) exec "%s" "$@" ;; esac\n' "$LM_REAL"
+    printf '[ -d "$last" ] && exit 0\n'
+    printf 'exec "%s" "$@"\n' "$LM_REAL"
+} > "$WORK/lying bin/mkdir"
+chmod +x "$WORK/lying bin/mkdir"
+run sh -c 'PATH="$1:$PATH"; export PATH; exec sh "$2" "$3"' x "$WORK/lying bin" "$SCRIPTS/icm-apply.sh" "$D"
+assert_rc "apply refuses a held lock even when mkdir reports success" 2
+assert_out "the refusal says another run claimed the lock first" "another run claimed it first"
+assert_out "the refusal names the owner written in the lock" "note   pid 1"
+assert_same "the run that lost the claim changed nothing" "$D/CLAUDE.md" "$WORK/lying.orig"
+assert_nofile "the run that lost the claim wrote no managed file" "$D/IDENTITY.md"
+assert_file "the winner's lock is still in place" "$D/.icm/lock/pid"
+rm -f "$D/.icm/lock/pid"
+rmdir "$D/.icm/lock"
+
 # Two applies racing over one target must never leave the user's original
 # bytes nowhere on disk. Roll every recorded run back, then compare.
 D=$(fixture "t-concurrent apply")
@@ -812,8 +843,9 @@ while [ "$CI" -lt 4 ]; do
 done
 assert_same "two concurrent applies leave the original CLAUDE.md recoverable" \
     "$D/CLAUDE.md" "$WORK/conc.orig"
-# This race has failed once on CI and never on a desk. When it fails again it
-# prints both applies and every rollback, so the interleave is on the page.
+# This failed on a hosted runner whose mkdir is not atomic, about one run in
+# seven once it was replayed there. If it fails again it prints both applies
+# and every rollback, so the interleave is on the page.
 if ! cmp -s "$D/CLAUDE.md" "$WORK/conc.orig"; then
     for CF in conc.a conc.b conc.r0 conc.r1 conc.r2 conc.r3; do
         printf '     | -- %s --\n' "$CF"

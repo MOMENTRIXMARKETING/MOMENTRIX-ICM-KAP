@@ -1566,7 +1566,9 @@ ICM_MANIFEST
 }
 
 icm_role_of() {
-    icm_manifest | awk -v p="$1" '$2 == p { print $1; exit }'
+    # No early exit: a reader that leaves first breaks the pipe under the
+    # writer, and where SIGPIPE is ignored that is an I/O error on every call.
+    icm_manifest | awk -v p="$1" '$2 == p && !f { print $1; f = 1 }'
 }
 
 icm_manifest_has() {
