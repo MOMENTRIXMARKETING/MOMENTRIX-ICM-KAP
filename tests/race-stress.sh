@@ -36,7 +36,6 @@ while [ "$I" -lt "$N" ]; do
     if [ "$NR" -ge 2 ] && [ "$V" != BAD ] && [ "$SHOWN" != 1 ]; then
         SHOWN=1
         printf '=== %s DOUBLE at iteration %s pids %s %s rc %s %s\n' "$TAG" "$I" "$CP1" "$CP2" "$R1" "$R2"
-        printf -- '--- trace\n'; cat "$D/.icm/trace"
         printf -- '--- conc.a\n'; cat "$WORK/conc.a"
         printf -- '--- conc.b\n'; cat "$WORK/conc.b"
     fi
@@ -46,7 +45,6 @@ while [ "$I" -lt "$N" ]; do
             printf -- '--- %s\n' "$CF"
             cat "$WORK/$CF"
         done
-        printf -- '--- trace\n'; cat "$D/.icm/trace"
         printf -- '--- tree\n'
         ( cd "$D" && find . -print | sort )
         for M in "$D"/.icm/backup/*/manifest.txt; do
