@@ -1,0 +1,42 @@
+# Throwaway. Hunts the concurrent apply race on the real runner. Never merged.
+name: race-hunt
+on:
+  push:
+    branches: ['claude/race-hunt-*']
+permissions:
+  contents: read
+jobs:
+  hunt:
+    name: hunt ${{ matrix.mode }} ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [serial, loaded, quad]
+        n: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: facts
+        shell: sh {0}
+        run: |
+          readlink /bin/sh; nproc; cat /proc/sys/kernel/pid_max; df -T /tmp | tail -1; echo "TMPDIR=[$TMPDIR]"
+      - name: hunt
+        shell: sh {0}
+        run: |
+          case "${{ matrix.mode }}" in
+            serial) sh tests/race-stress.sh 300 serial ;;
+            loaded)
+              for k in 1 2 3 4 5 6; do ( while :; do :; done ) & done
+              sh tests/race-stress.sh 200 loaded; rc=$?
+              kill $(jobs -p) 2>/dev/null
+              exit $rc ;;
+            quad)
+              rc=0
+              for k in 1 2 3 4; do sh tests/race-stress.sh 120 "quad$k" > "out.$k" 2>&1 & eval "p$k=$!"; done
+              for k in 1 2 3 4; do eval "wait \$p$k" || rc=1; done
+              cat out.1 out.2 out.3 out.4
+              exit $rc ;;
+          esac
