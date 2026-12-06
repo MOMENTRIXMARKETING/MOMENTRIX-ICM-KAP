@@ -109,7 +109,11 @@ FINISHED=0
 WROTE=0
 STAMP=""
 
+tr_log() {
+    printf '%s %s real=%s main=%s lock=[%s] wp=%s fin=%s\n' "$(date -u +%H:%M:%S.%N)" "$1" "$(sh -c 'echo $PPID')" "$$" "$LOCKDIR" "$WRITE_PHASE" "$FINISHED" >> "$TARGET/.icm/trace" 2>/dev/null || true
+}
 release_lock() {
+    tr_log "release st=$_ax_st"
     if [ -n "$LOCKDIR" ] && [ -d "$LOCKDIR" ]; then
         rm -f "$LOCKDIR/pid"
         rmdir "$LOCKDIR" 2>/dev/null || true
@@ -178,6 +182,7 @@ if [ "$DRY" -eq 0 ]; then
             rm -rf "$TARGET/.icm/lock"
             mkdir "$TARGET/.icm/lock" || icm_die "cannot take the lock at $TARGET/.icm/lock"
         else
+            tr_log "refused"
             printf 'FAIL another apply is running in this target\n' >&2
             printf 'note the lock is %s/.icm/lock\n' "$TARGET" >&2
             if [ -f "$TARGET/.icm/lock/pid" ]; then
@@ -189,6 +194,7 @@ if [ "$DRY" -eq 0 ]; then
         fi
     fi
     LOCKDIR="$TARGET/.icm/lock"
+    tr_log "took-lock"
     printf 'pid %s\nstarted %s\n' "$$" "$(icm_utc_iso)" > "$LOCKDIR/pid"
 fi
 
