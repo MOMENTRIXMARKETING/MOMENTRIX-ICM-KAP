@@ -1068,6 +1068,27 @@ c_sections() {
     done < "$_se_md"
 }
 
+# A backticked token that holds a space and names nothing on disk. It is a
+# path claim, and so a FAIL when missing, only when it ends in / or .md and
+# the folder it sits in does exist: a file missing from a real spaced folder
+# is a dead route. Prose, a bare name with no folder, and a path under a folder
+# that is not there are left alone, as they always were. Args: token, the two
+# bases it may resolve under.
+spaced_path_claim() {
+    _sp_t="${1#./}"
+    case "$_sp_t" in
+        */|*.md) ;;
+        *) return 1 ;;
+    esac
+    case "$_sp_t" in
+        */*) ;;
+        *) return 1 ;;
+    esac
+    _sp_par=$(dirname -- "${_sp_t%/}")
+    [ "$_sp_par" != "." ] || return 1
+    [ -d "$2/$_sp_par" ] || [ -d "$3/$_sp_par" ]
+}
+
 c_routes() {
     printf '%s\n' '-- routes --'
     _ro_md="$ICM_TMPDIR/romd"
@@ -1104,14 +1125,31 @@ c_routes() {
             case "$_ro_t" in
                 ''|http*|'#'*) continue ;;
             esac
+            # The token as written, for the Routing-section match below. A link
+            # target spells a space %20; the path on disk has the space itself.
+            _ro_raw="$_ro_t"
             case "$_ro_t" in
-                *'{{'*|*'*'*|*'['*|*'<'*|*'|'*|*' '*|*'...'*|*'$'*|*'`'*) continue ;;
+                *%20*) _ro_t=$(printf '%s\n' "$_ro_t" | sed 's/%20/ /g') ;;
+            esac
+            case "$_ro_t" in
+                *'{{'*|*'*'*|*'['*|*'<'*|*'|'*|*'...'*|*'$'*|*'`'*) continue ;;
             esac
             case "$_ro_t" in
                 */*|*.md) ;;
                 *) continue ;;
             esac
             _ro_p="${_ro_t#./}"
+            # A folder or file name may carry spaces. A token with a space is a
+            # path when it exists on disk. When it does not exist it is a route
+            # claim only if it is shaped like a path (see spaced_path_claim),
+            # so a backticked phrase of prose is still left alone.
+            case "$_ro_t" in
+                *' '*)
+                    if [ ! -e "$_ro_dir/$_ro_p" ] && [ ! -e "$_ro_root/$_ro_p" ] && ! spaced_path_claim "$_ro_t" "$_ro_dir" "$_ro_root"; then
+                        continue
+                    fi
+                    ;;
+            esac
             if [ -e "$_ro_dir/$_ro_p" ] || [ -e "$_ro_root/$_ro_p" ]; then
                 _ro_rdir=$(dirname -- "$_ro_r")
                 if [ -e "$_ro_dir/$_ro_p" ]; then
@@ -1123,7 +1161,7 @@ c_routes() {
                     _ro_dest="$_ro_scope/$_ro_dest"
                 fi
                 _ro_kind=other
-                if grep -q -F -x -- "$_ro_t" "$ICM_TMPDIR/rtokR"; then _ro_kind=route; fi
+                if grep -q -F -x -- "$_ro_raw" "$ICM_TMPDIR/rtokR"; then _ro_kind=route; fi
                 [ -z "$_ro_dest" ] || printf '%s\t%s\t%s\n' "$_ro_r" "$_ro_dest" "$_ro_kind" >> "$_ro_reach"
                 _ro_stage=$(basename -- "$_ro_rdir")
                 case "$_ro_stage:$_ro_dest" in
