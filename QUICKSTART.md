@@ -36,6 +36,13 @@ ICM_HOME="${ICM_HOME:-${CLAUDE_PLUGIN_ROOT:-$HOME/src/momentrix-icm-kap-toolkit}
 }
 ```
 
+In a hurry, on an empty folder, one command runs the business build, the plan, the apply and
+the check in order and stops before the apply if anything needs a decision:
+
+```sh
+sh "$ICM_HOME/scripts/icm-init.sh" --pack trades my-business
+```
+
 Five scripts, and there are no others. All five take the target directory as a positional
 argument, defaulting to `.`, and all five answer `--help`.
 
@@ -525,6 +532,16 @@ sh "$ICM_HOME/scripts/icm-apply.sh" .
 Every row gets a folder with a job card and a `SOP.md`. A row written as `wholesale/orders/`
 puts the function inside a department, and the department gets its own card. A bakery lists
 baking and gets no quoting folder. Run it again after adding a row: what exists is kept.
+
+Do not want to start from a blank sheet? Start from a pack and change the rows:
+
+```sh
+sh "$ICM_HOME/scripts/icm-business.sh" --packs
+sh "$ICM_HOME/scripts/icm-business.sh" --pack trades .
+```
+
+A pack is a filled sheet under `examples/packs`, nothing more. It never replaces a sheet you
+already have. One company, one workspace: a link from one workspace into another fails the check.
 
 ---
 

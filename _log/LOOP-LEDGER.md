@@ -165,3 +165,10 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-05 | Use | scripts | scripts/CONTEXT.md | forget and consolidate | ok | 0 |
 | 2026-12-05 | Use | skills | skills/CONTEXT.md | forget and consolidate | ok | 0 |
 | 2026-12-05 | forget and consolidate: icm-loop.sh --consolidate turns a wiki contradiction into a quoted proposal, flags an Outdated block with no pointer and rolls old ledger months up to a count, writing nothing | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-loop.sh |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | industry packs | ok | 0 |
+| 2026-12-05 | industry packs: four starting answer sheets copied by icm-business.sh --pack, and a link into another company's workspace fails the links check | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-business.sh |
+| 2026-12-05 | Use | scripts | scripts/CONTEXT.md | skill lint | ok | 0 |
+| 2026-12-05 | skill lint: a mode a skill offers and never writes warns, and a skill that is all frontmatter warns; every toolkit skill passes | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-check.sh |
+| 2026-12-06 | Use | scripts | scripts/CONTEXT.md | init command | ok | 0 |
+| 2026-12-06 | Use | docs | docs/CONTEXT.md | front page and contributor files | ok | 0 |
+| 2026-12-06 | adoption: icm-init.sh takes an empty folder to a checked workspace in one command, the front page opens with it, contributor and security files added | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-init.sh |

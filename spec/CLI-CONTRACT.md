@@ -210,13 +210,13 @@ Report only. Never writes inside the target. **KEEP.** This includes every Orche
 | id | Flag | What it checks |
 |---|---|---|
 | `self` | `--self` | `sh -n`, the bashism sweep, defaults parse, banned frontmatter keys |
-| `frontmatter` | `--frontmatter` | `skills/<name>/SKILL.md` keys and name-equals-dirname |
+| `frontmatter` | `--frontmatter` | `skills/<name>/SKILL.md` keys and name-equals-dirname; skill lint: a mode offered in `argument-hint` that the body never names in a heading or in backticks warns, and a skill with no heading after its frontmatter warns. A mode is a hint part, split on ` \| `, whose first word is a plain lowercase word |
 | `budgets` | `--budgets` | legacy character and line ceilings plus ordered `path_budgets` rules from `icm.defaults.json`; first path match wins |
 | `adapters` | `--adapters` | `CLAUDE.md` aliases `IDENTITY.md` and is not a copy of it. Every file in `adapters.files` that exists mentions `IDENTITY.md` and the Session Close and stays under `adapters.ceiling_chars`, else FAIL. No such file at all is a WARN |
 | `drift` | `--drift` | the workspace map in `IDENTITY.md` against the real tree. Then the state section: `GOAL.md`, when present, has its required sections and its done lines are counted (none is a note), and every row under Standing approvals carries an end date in its last column (none is a FAIL, a passed one a WARN); `STATE.md` has its required sections, its Updated date is not older than the newest ledger or close line (WARN), every line under Decisions Waiting carries a `Default:` and a `By:` date (a missing one is a WARN, a passed date a WARN that the default applies now, or that the owner is asked again when the default is `none`), and no file's `review_by` frontmatter date has passed (WARN). Every patched line whose id starts `AP-` names a `SKILL.md` under a skills folder and has `<id>.prev` under `forge.auto_patch.versions`, else FAIL; any `AP-` line is a FAIL when `forge.auto_patch.enabled` is not `true` |
 | `sections` | `--sections` | required sections from `icm.defaults.json` |
 | `routes` | `--routes` | every routing target inside a `CONTEXT.md` exists on disk, plus the non-failing depth note. Then the graph is closed: a folder a Routing row names holds a `CONTEXT.md`, `IDENTITY.md` or `index.md`, else FAIL; a job card no other `CONTEXT.md` in its workspace names is a FAIL; a top-level folder with no route is a WARN, or a FAIL when `routes.unrouted_folder` is `fail`. Names that start with `_` or `.` are plumbing and exempt. Then skill placement: a `SKILL.md` under `<dept>/skills/` is named on a job card inside that department and on none outside it, a root skill that exactly one department's cards name is a FAIL, and one skill name in two places is a FAIL |
-| `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail |
+| `links` | `--links` | every relative Markdown and wiki target resolves; missing, ambiguous, and workspace-escape wiki targets fail; a relative Markdown link that climbs out of the workspace and lands under another folder holding `IDENTITY.md` or `BUSINESS.md` fails as a link into another workspace, unless that folder is one this workspace sits inside |
 | `fences` | `--fences` | markdown code fences balanced |
 | `placeholders` | `--placeholders` | no unfilled double-brace placeholder survives in live prose |
 | `evidence` | `--evidence` | the deep grounding sweep, needs `python3` and `wiki/` |
@@ -494,7 +494,7 @@ or environment. CI runs it on every pull request.
 ### 3.5b `icm-business.sh`
 
 ```
-usage: icm-business.sh [--dry-run] [target-dir]
+usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [target-dir]
 ```
 
 Reads the `## Functions` table in `BUSINESS.md` at the target and creates, for every row, the
@@ -514,6 +514,28 @@ check then holds the index to its word: a listed function with no job card or `S
 row under `## Connections` or `## Roles` naming a function the Functions table does not list
 fails, an Owner with no row in Roles fails when Roles exists, and a function with no scorecard
 row fails when `SCORECARD.md` exists.
+
+**Industry packs.** A pack is a folder under `examples/packs` holding `BUSINESS.md.tmpl`, a
+filled answer sheet for one kind of business. `--packs` lists them from the disk and exits 0:
+the toolkit holds no list of industries. `--pack NAME` copies that sheet to `BUSINESS.md` at the
+target and then builds from it. A target that already holds a `BUSINESS.md` is refused, exit 2,
+and the sheet is kept. A name with a slash, a leading dot or a leading dash, or naming no pack,
+is refused, exit 2. With `--dry-run` nothing is copied. A pack is a start: every row is the
+owner's to change, and a row the pack does not hold is added the same way as any other.
+
+### 3.5d `icm-init.sh`
+
+```
+usage: icm-init.sh [--pack NAME] [--archetype quick|full|wiki] [-h|--help] [target-dir]
+```
+
+One command from an empty folder to a checked workspace. It holds no logic of its own: it runs
+`icm-business.sh` when `--pack` is given or the target holds a `BUSINESS.md`, then
+`icm-plan.sh --quiet`, then `icm-apply.sh`, then `icm-check.sh`, and every write is made by the
+script that owns it. A target that does not exist is created. When the plan exits 1 it stops
+before the apply, writes nothing but the plan, and names `.icm/plan.txt`: a live project is a
+decision. Exit 0 installed and the check is clean, 1 the plan or the check is waiting on the
+user, 2 a usage error, a target that is not a directory, or a step that refused.
 
 ### 3.6 `icm-loop.sh`
 
@@ -1291,6 +1313,9 @@ back.
 | CI and line endings | `.github/workflows/ci.yml` runs on every push and pull request with a read-only token and three jobs: ubuntu with dash as `sh`, macos with the BSD userland, and ubuntu with every busybox applet first on `PATH`. Each job runs `sh -n`, and `dash -n` where dash exists, on every script and example shell body, then `sh tests/run-tests.sh`, then `python3 tests/test_check_evidence.py` when python3 3.10 or newer exists, then the checker on the repo. The workflow holds no tab. `.gitattributes` holds `* text=auto eol=lf` and `*.pdf binary`, and `git check-attr` reads both back when git exists. Run as root, the two unlistable-target tests are skipped with a note line, never failed, so the harness can reach FAIL 0 as root. |
 | defaults merge | A workspace holding the 1.0.0 `icm.defaults.json` verbatim runs every mode of every script with exit 0 or 1, reads `log.skill_index` and `loop.starve_days` from the toolkit, and keeps its own lists whole. A stub toolkit beside it proves the toolkit layer through real scripts: the loop writes the index where the toolkit's newer key says, and the check reports the toolkit's version, never the workspace copy's. A workspace list replaces the toolkit list whole, an empty one included, and the walk follows it. Against a second stub toolkit holding only stub protected keys, a workspace cannot remove a `secrets` or `archive` list entry, cannot add a `checks.warn_first` id, cannot set a scalar under a protected key, and a committed `share.dest` or `who` is ignored with a warn line; against the real toolkit a workspace `checks.warn_first` id is never added. Run as a normal user, an unreadable workspace `icm.defaults.json` exits 2 naming the file. A workspace `icm.defaults.json` that is not valid JSON (a bare word, empty, cut off, text after its last brace, a missing or trailing comma) exits 2 naming the file and the line of its first fault, and so does a toolkit file cut off, with or without a workspace file; valid JSON of every value shape still loads. An `asset_extensions` entry `*` is a word, never a glob on the cwd. Section 3.0 names every key in the four lists in `scripts/icm_lib.sh`. |
 | forget and consolidate | A copy of `examples/trade-business` with a second article giving one price a new value: `--consolidate` exits 1, prints a proposal quoting both rows with path and line number, names the article with the older `Updated` date as the one to mark, and every quoted row is found in the file it names. An `Outdated` block with no pointer is a second proposal. No file in the workspace changes. With a Status block in the older section the run exits 0 and prints `none`. Two articles with no `Updated` dates are sent to `Disputed`. A proposals file already holding id 03 for the day makes the next id 04. A month older than `loop.archive_days` is one roll up row and a month inside it is not. The example itself exits 0. |
+| industry packs | `--packs` lists every folder under `examples/packs` holding a sheet. Each pack, copied by `--pack` into an empty folder and run through plan and apply, passes the full check with no FAIL. The trades pack holds a procedure for leads, quoting, scheduling, delivery and invoicing; the bakery pack makes no quoting folder. A target with a sheet refuses a pack and keeps its sheet, a name with a slash and an unknown name exit 2, `--dry-run` copies nothing. A link from one built pack into another fails `--links` naming the other workspace, and a link to a loose file outside any workspace does not. |
+| skill lint | A skill offering `plan \| ship` with a heading for `plan` alone warns naming `ship`. A skill with no heading after its frontmatter warns. A skill naming its modes in backticks, one of them taking an argument, is clean. Every toolkit skill and every skill in the worked trade example passes with no warn. |
+| init | `icm-init.sh --pack trades` on a folder that does not exist creates it, exits 0, ends on a check with no FAIL, and takes well under ten minutes. A second run exits 0. `--archetype wiki` with no sheet installs the wiki index. A folder holding its own `CONTEXT.md` exits 1 before the apply, with no `IDENTITY.md` written and the user's file byte for byte. An unknown pack and an unknown flag exit 2. |
 | closes folder | A fixture with a ledger and a `log.closes` folder holding two close files by two agents, a README, a file with no date in its name and a link out of the folder: `--starve` counts both close files in the window, `--index` prints the Closes line, calls the sev 3 miss in a close file a hole on its rule book, never reads the README, the undated name or the link, and leaves the ledger byte identical. A workspace `log.closes` of `../outside` exits 2 naming the key. A workspace with no folder prints no Closes line. |
 | path keys confined | A workspace `log.skill_index` of `../outside.md`, `/tmp/x.md` or `a/../../x.md` makes `icm-loop.sh --index`, `icm-check.sh`, `icm-plan.sh`, `icm-apply.sh` and `icm-rollback.sh` exit 2 naming the key, and no file appears beside the workspace or at `/tmp/x.md`. A `log.ledger` of `../ledger.md` makes `--starve` exit 2 before it reads. A value starting with `-`, holding a newline, a space or a `..` part, an empty one, a `<` `>` pair other than `<task>`, a home folder, a new key under `log` and an entry of a list there are each refused at load naming the full key. `<task>` and a deeper relative path still load, and the loop writes the index where a confined key says. A toolkit file with a bad path key is refused naming that file. At use, a committed `_log` that is a symlink and a `log.skill_index` through a symlinked folder each make `--index` exit 2 naming the key with no index written outside, and a `log.skill_index` of `.git/hooks/pre-commit` exits 2 naming the `never_write` entry and leaves the hook byte for byte, while `--starve`, which writes nothing, still runs. `.GIT/hooks/pre-commit` and `.Git/hooks/pre-commit` exit 2 naming `.git` the same way, and a workspace `never_write` entry `Keep*` refuses an index under `keepme`, named as written. A `log.skill_index` whose last part is a symlink to a folder outside, a committed `_log/SKILL-INDEX.md` that is such a symlink, and a last part linking to `.git/hooks` each exit 2 with nothing written where the link points; a `log.skill_index` naming a folder exits 2 with nothing written inside it; a `_log/LOOP-LEDGER.md` that is a symlink makes `--starve` exit 2 before it reads. Section 3.0 names every entry of `ICM_PATH_KEYS` in `scripts/icm_lib.sh`. |
 

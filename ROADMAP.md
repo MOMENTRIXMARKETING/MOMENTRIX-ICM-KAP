@@ -14,15 +14,15 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Example depth | A raw and wiki layer in every worked example: a dated capture, an article that cites it, an index row and a log entry. The trade example's pricing skill reads its prices from the article | every example passes `scripts/check_evidence.py` with no evidence error, held in the harness |
 | Decisions queue | A decision waiting in `STATE.md` carries its default on silence and the date it takes effect; `GOAL.md` says queue it and carry on | a planted decision with no default, one with no date and one past its date are each caught in the harness |
 | Forget and consolidate | `icm-loop.sh --consolidate`: two wiki rows that give one fact two values become a forge proposal naming the older article, an Outdated block with no pointer becomes another, months past the archive window roll up to a count. It quotes, it never writes | a planted contradiction becomes a proposal, every quoted row is in the file it names and no file changes, in the harness |
+| Industry packs | Four starting answer sheets under `examples/packs`, listed from the disk and copied by `icm-business.sh --pack`. A link from one workspace into another fails the links check | every pack builds and checks clean, the trades pack runs leads to invoicing, a planted cross-company link fails, in the harness |
+| Agent patterns | Skill lint in `icm-check.sh --frontmatter`. The decision matrix, lanes, standing approvals and the task ledger were already in the `GOAL.md` and ledger templates, so nothing new was invented for them | skill lint passes on every toolkit skill and catches a planted missing mode, in the harness |
+| Adoption | `scripts/icm-init.sh`, one command from an empty folder to a checked workspace; a one command start on the front page; `CONTRIBUTING.md` and `SECURITY.md` | init with a pack builds, installs and checks clean in seconds and stops before the apply on a live folder, in the harness |
 | Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
 
 | Row | Scope | Gate | Why it is not in the first pull request |
 |---|---|---|---|
-| Business layer | Industry packs as optional examples | The trades pack walks quote to payment; a planted cross-company reference fails | New surface. Each piece ships with its check or it does not ship |
-| Agent patterns and out of the loop | Typed memory, task ledger, skill lint, send rules, scope locks, the decision matrix | Skill lint passes | Depends on the business layer |
-| Adoption | A rewritten front page, an init command, a docs site, contributor files | A stranger finishes the quickstart inside ten minutes from a clean clone | Written last, so it describes what exists |
 | Self running | Runnable SOP headers, an event spine, replay, closed loop scorecards, an audit trail | A dry run works on three SOPs; replay of the example month passes | Depends on everything above |
 | Release 2.0.0 | Tag, notes | Every pull request merged and green | Last |
 
@@ -33,4 +33,5 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 - A ledger reshape. The ledger already types its lines in column two and every installed workspace holds that shape. A migration is the drift it claims to remove.
 - Removing numeric stage prefixes. The prefix is the one place a stage's order lives. Moving it to a table makes two places.
 - The library split. It changes no behaviour a user sees and touches every script.
+- A docs site. A second copy of the docs is a second place to go stale. The markdown in this repo is the site.
 - A real business inside this repo. This repo is public. A real business runs in its own private workspace built with this toolkit.

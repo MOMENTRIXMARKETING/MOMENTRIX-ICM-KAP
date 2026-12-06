@@ -291,7 +291,7 @@ Then check by eye what the script cannot:
 - [ ] `user-invocable` is hyphenated.
 - [ ] No `user_invocable`, no `allowed_tools`, no `allowed-tools`.
 - [ ] `argument-hint` lists the modes and marks the default.
-- [ ] Every mode in `argument-hint` has a section in the body.
+- [ ] Every mode in `argument-hint` has a section in the body. `icm-check.sh --frontmatter` warns when the body never names one.
 - [ ] No budget number is written in the file; it points at `spec/budgets.md`.
 - [ ] No skip list is written in the file; it points at `spec/excluded-folders.md`.
 - [ ] Nothing in `_config/` is called a skill.

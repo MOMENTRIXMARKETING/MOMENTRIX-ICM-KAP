@@ -22,18 +22,20 @@ momentrix-icm-kap-toolkit/
 ├── QUICKSTART.md            # the sixty-second path: NEW, OVER, TRANSFER
 ├── ROADMAP.md               # what is built, what is left, in order
 ├── CHANGELOG.md             # what changed, release by release
+├── CONTRIBUTING.md          # how a change gets in: the gates, one concern per commit
+├── SECURITY.md              # how to report a hole, what the scan covers
 ├── NOTICE.md                # provenance: the three upstreams
 ├── LICENSE                  # MIT
 ├── .gitignore               # keeps scratch and caches out of git
 ├── .gitattributes           # LF only, the PDF binary
 ├── .github/                 # CI: dash, BSD, busybox; the copilot adapter
 ├── .claude-plugin/          # the plugin install path
-├── scripts/                 # POSIX sh: check, plan, apply, business, loop, gate
+├── scripts/                 # POSIX sh: init, check, plan, apply, business, loop, gate
 ├── skills/                  # ten skills, with icm-orchestra
 ├── spec/                    # rule books and Orchestra contracts
 ├── interview-templates/     # .tmpl a human fills in; no script reads it
 ├── docs/                    # methodology, Orchestra, retrofit, audit, paper
-├── examples/                # raw/wiki pair and four worked workspaces
+├── examples/                # raw/wiki pair, four worked workspaces, industry packs
 ├── _log/                    # this repo's own ledger, proposals, index
 ├── tests/                   # the POSIX harness, plus the python one
 └── launchd/                 # Mac launchd job wrappers; bash, not POSIX sh

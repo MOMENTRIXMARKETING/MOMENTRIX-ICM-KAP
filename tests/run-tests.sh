@@ -154,7 +154,8 @@ printf 'work: %s\n\n' "$WORK"
 
 printf '%s\n' '-- syntax --'
 for F in "$SCRIPTS"/icm_lib.sh "$SCRIPTS"/icm-check.sh "$SCRIPTS"/icm-plan.sh \
-         "$SCRIPTS"/icm-apply.sh "$SCRIPTS"/icm-rollback.sh "$ROOT"/tests/run-tests.sh \
+         "$SCRIPTS"/icm-apply.sh "$SCRIPTS"/icm-rollback.sh "$SCRIPTS"/icm-init.sh \
+         "$SCRIPTS"/icm-business.sh "$SCRIPTS"/icm-loop.sh "$ROOT"/tests/run-tests.sh \
          "$ROOT"/tests/orchestra-tests.sh; do
     B=$(basename "$F")
     if [ ! -f "$F" ]; then
@@ -3757,6 +3758,107 @@ printf 'no frontmatter here\n' > "$BD/quoting/skills/price-job/SKILL.md"
 run "$SCRIPTS/icm-check.sh" --frontmatter "$BD"
 assert_rc "a department skill with no frontmatter fails" 1
 assert_out "the department skill is named by its path" "quoting/skills/price-job/SKILL.md does not open with frontmatter"
+
+# --- industry packs: a starting sheet, never a fixed list ---------------------
+# A pack is an answer sheet on disk. The list of packs is the folder listing,
+# and every pack builds into a workspace that checks clean.
+run "$SCRIPTS/icm-business.sh" --packs
+assert_rc "--packs lists and exits 0" 0
+assert_out "the trades pack is listed" "trades"
+assert_out "the bakery pack is listed" "bakery"
+for PK_D in "$ROOT"/examples/packs/*/; do
+    PK_N=${PK_D%/}
+    PK_N=${PK_N##*/}
+    PK_W=$(fixture "pack $PK_N")
+    run "$SCRIPTS/icm-business.sh" --pack "$PK_N" "$PK_W"
+    assert_rc "pack $PK_N: the sheet is copied and built" 0
+    assert_file "pack $PK_N: the answer sheet lands in the workspace" "$PK_W/BUSINESS.md"
+    run "$SCRIPTS/icm-plan.sh" --quiet "$PK_W"
+    run "$SCRIPTS/icm-apply.sh" "$PK_W"
+    run "$SCRIPTS/icm-check.sh" "$PK_W"
+    assert_rc "pack $PK_N: the full check exits clean" 0
+    assert_out "pack $PK_N: the full check has no FAIL" "FAIL 0"
+done
+PK_T="$WORK/pack trades"
+for PK_F in leads quoting scheduling delivery invoicing; do
+    assert_file "trades pack: $PK_F has its procedure, quote to payment" "$PK_T/$PK_F/SOP.md"
+done
+assert_nofile "bakery pack: a bakery does not quote" "$WORK/pack bakery/quoting/CONTEXT.md"
+run "$SCRIPTS/icm-business.sh" --pack bakery "$PK_T"
+assert_rc "a pack never replaces a sheet that exists, exit 2" 2
+assert_out "the refusal says the sheet is kept" "already holds a BUSINESS.md, which is kept"
+run grep -c "quoting" "$PK_T/BUSINESS.md"
+assert_not_out "the kept sheet is still the trades sheet" "^0$"
+run "$SCRIPTS/icm-business.sh" --pack ../trades "$WORK"
+assert_rc "a pack name with a slash is refused" 2
+run "$SCRIPTS/icm-business.sh" --pack no-such-pack "$WORK"
+assert_rc "an unknown pack is refused" 2
+assert_out "the refusal points at the list" "List them with --packs"
+PK_DRY=$(fixture "pack dry")
+run "$SCRIPTS/icm-business.sh" --dry-run --pack bakery "$PK_DRY"
+assert_rc "--dry-run with a pack exits 0" 0
+assert_nofile "--dry-run with a pack writes no sheet" "$PK_DRY/BUSINESS.md"
+
+# One company, one workspace: a link into another company's workspace fails.
+printf '\nSee [their sheet](../../pack%%20bakery/BUSINESS.md).\n' >> "$PK_T/quoting/SOP.md"
+run "$SCRIPTS/icm-check.sh" --links "$PK_T"
+assert_rc "a planted cross-company link fails" 1
+assert_out "the failure names the other workspace" "quoting/SOP.md links into another workspace, pack bakery"
+: > "$WORK/loose note.md"
+printf '\nSee [a note](../../loose%%20note.md).\n' >> "$WORK/pack online-store/orders/SOP.md"
+run "$SCRIPTS/icm-check.sh" --links "$WORK/pack online-store"
+assert_not_out "a link to a loose file outside any workspace is not a cross-company link" "another workspace"
+
+# --- skill lint: a mode offered is a mode written ------------------------------
+SL=$(fixture "skill lint")
+mkdir -p "$SL/skills/a-skill" "$SL/skills/b-skill" "$SL/skills/c-skill"
+printf -- '---\nname: a-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "plan | ship"\n---\n\n# A\n\n## Mode: plan\n\nDo it.\n' > "$SL/skills/a-skill/SKILL.md"
+printf -- '---\nname: b-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "notes"\n---\n\nJust prose.\n' > "$SL/skills/b-skill/SKILL.md"
+printf -- '---\nname: c-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "draft <topic> | send"\n---\n\n# C\n\n| Mode | Does |\n|---|---|\n| `draft` | writes |\n| `send` | sends |\n' > "$SL/skills/c-skill/SKILL.md"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$SL"
+assert_out "a mode in the hint the body never names warns" "skills/a-skill/SKILL.md offers the mode ship in argument-hint and the body never names it"
+assert_not_out "a mode with its own heading passes" "offers the mode plan"
+assert_out "a skill with no heading after its frontmatter warns" "skills/b-skill/SKILL.md has no heading after its frontmatter"
+assert_out "modes named in backticks pass, and an argument is not a mode" "skills/c-skill/SKILL.md frontmatter is clean"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT"
+assert_out "skill lint passes on every toolkit skill" "warn 0   FAIL 0"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT/examples/trade-business"
+assert_out "skill lint passes on the worked example's skills" "warn 0   FAIL 0"
+
+# --- init: one command from an empty folder to a checked workspace -------------
+IN_W="$WORK/init ws/new co"
+IN_T0=$(date +%s)
+run "$SCRIPTS/icm-init.sh" --pack trades "$IN_W"
+IN_T1=$(date +%s)
+assert_rc "init with a pack on a folder that does not exist yet exits 0" 0
+assert_out "init ends on a clean check" "FAIL 0"
+assert_out "init says what to open next" "installed and checked. Open IDENTITY.md"
+assert_file "init: the map is written" "$IN_W/IDENTITY.md"
+assert_file "init: the goal contract is written" "$IN_W/GOAL.md"
+assert_file "init: the pack's last function has its procedure" "$IN_W/invoicing/SOP.md"
+IN_FAST=0
+[ $((IN_T1 - IN_T0)) -lt 600 ] && IN_FAST=1
+assert_eq "init finishes well inside ten minutes" "1" "$IN_FAST"
+run "$SCRIPTS/icm-init.sh" "$IN_W"
+assert_rc "init run again on its own workspace changes nothing and exits 0" 0
+IN_P=$(fixture "init plain")
+run "$SCRIPTS/icm-init.sh" --archetype wiki "$IN_P"
+assert_rc "init with no sheet and an archetype exits 0" 0
+assert_file "init: the wiki archetype brings its index" "$IN_P/wiki/index.md"
+IN_L=$(fixture "init live")
+printf '# Mine\n\nMy own routing.\n' > "$IN_L/CONTEXT.md"
+run "$SCRIPTS/icm-init.sh" "$IN_L"
+assert_rc "init on a folder with a colliding file stops before the apply, exit 1" 1
+assert_out "init names the plan to read" "the plan needs a decision, so nothing was applied"
+assert_nofile "init applied nothing over a collision" "$IN_L/IDENTITY.md"
+run grep -c "My own routing." "$IN_L/CONTEXT.md"
+assert_out "init left the user's file byte for byte" "1"
+run "$SCRIPTS/icm-init.sh" --pack no-such-pack "$WORK/init ws/none"
+assert_rc "init with an unknown pack exits 2" 2
+run "$SCRIPTS/icm-init.sh" --bogus "$IN_P"
+assert_rc "init with an unknown flag exits 2" 2
+run "$SCRIPTS/icm-init.sh" --help
+assert_rc "init --help exits 0" 0
 
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.

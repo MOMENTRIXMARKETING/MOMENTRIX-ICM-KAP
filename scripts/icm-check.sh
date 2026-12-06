@@ -620,6 +620,34 @@ c_frontmatter() {
         fi
         if ! grep -q -E '^ *argument-hint *:' "$_f_blk"; then
             icm_warn "$_f_p/SKILL.md has no argument-hint key"
+        else
+            # Skill lint. A mode the hint offers and the body never names is a
+            # mode an agent is told to run with nothing to run. A mode is a
+            # hint part, split on " | ", whose first word is a plain lowercase
+            # word; a part that opens with a placeholder is an argument.
+            _f_modes=$(icm_fm_get "$_f_file" argument-hint | awk '
+                {
+                    gsub(/^"|"$/, "")
+                    n = split($0, part, / \| /)
+                    if (n < 2) exit
+                    for (i = 1; i <= n; i++) {
+                        split(part[i], w, " ")
+                        if (w[1] ~ /^[a-z][a-z-]*$/) print w[1]
+                    }
+                }')
+            for _f_m in $_f_modes; do
+                if ! awk 'f >= 2 { print } /^---[ \t]*$/ { f++ }' "$_f_file" \
+                    | grep -i -q -E "^#+ .*(^|[^a-z-])$_f_m([^a-z-]|\$)|\`$_f_m\`"; then
+                    icm_warn "$_f_p/SKILL.md offers the mode $_f_m in argument-hint and the body never names it, in a heading or in backticks"
+                    _f_bad=1
+                fi
+            done
+        fi
+        # A skill that is all frontmatter tells an agent when to run and not
+        # what to do.
+        if ! awk 'f >= 2 && /^#+ / { ok = 1 } /^---[ \t]*$/ { f++ } END { exit ok ? 0 : 1 }' "$_f_file"; then
+            icm_warn "$_f_p/SKILL.md has no heading after its frontmatter, so it says when to run and not what to do"
+            _f_bad=1
         fi
         if [ "$_f_bad" -eq 0 ]; then
             icm_ok "$_f_p/SKILL.md frontmatter is clean"
@@ -1301,6 +1329,31 @@ link_has_scheme() {
     return 0
 }
 
+# Prints the root of the workspace a path sits in, when that path is outside
+# this workspace and inside another one. Prints nothing otherwise. A workspace
+# root is the nearest folder above the path holding IDENTITY.md or BUSINESS.md.
+# A folder this workspace sits inside is its own parent, not another company.
+other_workspace() {
+    _ow_d=$1
+    [ -d "$_ow_d" ] || _ow_d=$(dirname -- "$_ow_d")
+    _ow_d=$(cd -P -- "$_ow_d" 2>/dev/null && pwd -P) || return 0
+    _ow_t=$(cd -P -- "$TARGET" && pwd -P)
+    case "$_ow_d/" in
+        "$_ow_t"/*) return 0 ;;
+    esac
+    while [ -n "$_ow_d" ] && [ "$_ow_d" != "/" ]; do
+        if [ -f "$_ow_d/IDENTITY.md" ] || [ -f "$_ow_d/BUSINESS.md" ]; then
+            case "$_ow_t/" in
+                "$_ow_d"/*) return 0 ;;
+            esac
+            printf '%s\n' "${_ow_d##*/}"
+            return 0
+        fi
+        _ow_d=${_ow_d%/*}
+    done
+    return 0
+}
+
 c_links() {
     printf '%s\n' '-- links --'
     _lk_md="$ICM_TMPDIR/lkmd"
@@ -1369,7 +1422,18 @@ c_links() {
                     [ -n "$_lk_p" ] || continue
                     _lk_n=$((_lk_n + 1))
                     if [ -e "$_lk_dir/$_lk_p" ] || [ -e "$TARGET/$_lk_p" ]; then
-                        :
+                        # One company, one workspace. A link that climbs out
+                        # and lands inside another workspace is a reference to
+                        # another company's files, and it fails.
+                        case $_lk_p in
+                            ../*|*/../*)
+                                _lk_ow=$(other_workspace "$_lk_dir/$_lk_p")
+                                if [ -n "$_lk_ow" ]; then
+                                    icm_fail "$_lk_r links into another workspace, $_lk_ow: $_lk_t. One company, one workspace: copy what you need into raw/ and cite it there"
+                                    _lk_bad=1
+                                fi
+                                ;;
+                        esac
                     else
                         icm_fail "$_lk_r links to a path that does not exist: $_lk_t"
                         _lk_bad=1
