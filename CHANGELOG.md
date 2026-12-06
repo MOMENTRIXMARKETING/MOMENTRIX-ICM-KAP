@@ -8,6 +8,9 @@ What changed, newest first. Dates are the day the change merged or, for Unreleas
 
 - `STATE.md` shipped stale in 2.0.0: it named the release pull request as in flight and the tag as the next action after both were done. The check held the handoff to its shape and its date, never to its claims.
 
+- Two applies could both take the lock. `mkdir` was the whole mutex, and on a userland whose `mkdir` checks and then creates (uutils coreutils 0.10.0, Ubuntu 26.04) both runs of a race are told they made the folder. The second run then stored the first run's output as the pre-image of `CLAUDE.md` and rollback could not give the original back. Apply now claims the lock with an exclusive create made by the shell itself. Replayed on a hosted runner, both applies got through in about one run in seven before the fix.
+- `icm_role_of` reads the whole manifest instead of stopping at the first match, so a host that ignores SIGPIPE no longer prints `printf: I/O error` lines during plan and apply.
+
 ### Added
 
 - `icm-loop.sh --synthesise`: the handoff held to account. It reads the record, `STATE.md` and `wiki/index.md` and writes `SYNTHESIS.md`, a derived page inside the `loop.synthesis_max_lines` ceiling: where things stand, what is owed, what keeps going wrong, what the business uses, the first move, and a STATE CHECK that marks every In Flight and Next Action line HELD or STALE with the evidence quoted. STALE has three causes: a version the line names is a tag on disk, a numbered thing the line names was last seen on a closed line of the record, or the handoff is dated before the newest record line. Every line quotes a line it read. A page a person wrote at that path is never replaced.

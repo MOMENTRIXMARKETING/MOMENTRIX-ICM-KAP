@@ -188,8 +188,22 @@ if [ "$DRY" -eq 0 ]; then
             exit 2
         fi
     fi
+    # mkdir is not the whole lock. A mkdir that checks for the folder and
+    # then creates it reports success to two runs that arrive together, and
+    # one userland in the wild does exactly that. The claim below is made by
+    # the shell itself: with noclobber on, the redirect opens the file with
+    # O_EXCL, so the kernel hands it to one run and refuses every other.
+    if ! ( set -C; printf 'pid %s\nstarted %s\n' "$$" "$(icm_utc_iso)" > "$TARGET/.icm/lock/pid" ) 2>/dev/null; then
+        printf 'FAIL another apply is running in this target\n' >&2
+        printf 'note the lock is %s/.icm/lock, and another run claimed it first\n' "$TARGET" >&2
+        if [ -f "$TARGET/.icm/lock/pid" ]; then
+            sed 's/^/note   /' "$TARGET/.icm/lock/pid" >&2
+        fi
+        printf 'note if no apply is running, that lock was left by a killed run. clear it with:\n' >&2
+        printf 'note   scripts/icm-apply.sh --force-unlock %s\n' "$TARGET" >&2
+        exit 2
+    fi
     LOCKDIR="$TARGET/.icm/lock"
-    printf 'pid %s\nstarted %s\n' "$$" "$(icm_utc_iso)" > "$LOCKDIR/pid"
 fi
 
 STAMP=$(icm_utc_stamp)
