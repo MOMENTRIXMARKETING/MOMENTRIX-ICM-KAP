@@ -4,7 +4,11 @@ What changed, newest first. Dates are the day the change merged or, for Unreleas
 
 ## Unreleased
 
-Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
+Nothing yet.
+
+## 2.0.0
+
+Released 2026-12-06. One front door, one handoff, an exit that is checked, a business built from its own answers, and a loop that forgets by pointer, rehearses its procedures and replays its record.
 
 ### Fixed
 

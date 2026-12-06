@@ -18,13 +18,12 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Agent patterns | Skill lint in `icm-check.sh --frontmatter`. The decision matrix, lanes, standing approvals and the task ledger were already in the `GOAL.md` and ledger templates, so nothing new was invented for them | skill lint passes on every toolkit skill and catches a planted missing mode, in the harness |
 | Adoption | `scripts/icm-init.sh`, one command from an empty folder to a checked workspace; a one command start on the front page; `CONTRIBUTING.md` and `SECURITY.md` | init with a pack builds, installs and checks clean in seconds and stops before the apply on a live folder, in the harness |
 | Self running | `icm-business.sh --sops` rehearses every procedure as a run sheet with its trigger, owner, number and steps. `icm-loop.sh --replay` walks the record a day at a time and fails a scorecard reading with no logged line behind it. Both write nothing | the dry run works on four procedures and the replay of the example month passes, in the harness |
+| Release 2.0.0 | Version 2.0.0 in the plugin files and `icm.defaults.json`, the changelog cut | every pull request merged and green on dash, BSD and busybox |
 | Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
 
-| Row | Scope | Gate | Why it is not in the first pull request |
-|---|---|---|---|
-| Release 2.0.0 | Tag, notes | Every pull request merged and green | Last |
+Nothing is queued. Every row above shipped in 2.0.0. The next row is written when a ledger line from a workspace in use asks for it, never from a guess.
 
 ## What will not be built
 

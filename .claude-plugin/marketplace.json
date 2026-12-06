@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Momentrix's single-plugin marketplace for the ICM KAP Toolkit: ICM context layers plus a Karpathy-style evidence-checked wiki, with zero runtime dependencies.",
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "plugins": [
     {
       "name": "momentrix-icm-kap-toolkit",
       "source": "./",
       "description": "Scaffold or retrofit an ICM context layer, compile an evidence-grounded raw/ and wiki/ pair, and validate typed Orchestra workflows with deterministic views and strict preflight. Local execution and GitHub distribution use the same project repository.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "Momentrix Marketing",
         "url": "https://github.com/MOMENTRIXMARKETING"
