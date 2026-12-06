@@ -548,25 +548,26 @@ user, 2 a usage error, a target that is not a directory, or a step that refused.
 ### 3.6 `icm-loop.sh`
 
 ```
-usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--replay] [--today YYYY-MM-DD] [-h|--help] [target-dir]
+usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--replay] [--synthesise] [--today YYYY-MM-DD] [-h|--help] [target-dir]
 ```
 
 The librarian. It counts, it never judges, and it is the half of the weekly cron that needs no
 model. **These are the flag names. `--index`, `--starve`, `--block`, `--consolidate`,
-`--replay`, `--today`. KEEP all six.** One mode flag per invocation; two is a usage error, exit 2. No mode flag means
+`--replay`, `--synthesise`, `--today`. KEEP all seven.** One mode flag per invocation; two is a usage error, exit 2. No mode flag means
 `--index`.
 
 | Flag | Meaning |
 |---|---|
-| `--index` | Read `log.ledger` and every close file under `log.closes`, walk the tree for `skills/*/SKILL.md`, `_config/*.md` and every non-root `CONTEXT.md`, write `log.skill_index`, print it. The only mode that writes, and it writes that one file, atomically. |
+| `--index` | Read `log.ledger` and every close file under `log.closes`, walk the tree for `skills/*/SKILL.md`, `_config/*.md` and every non-root `CONTEXT.md`, write `log.skill_index`, print it. One of the two modes that write, and it writes that one file, atomically. |
 | `--starve` | Print the starvation check for the `loop.starve_days` window and stop. Writes nothing. |
 | `--block` | Print `icm_body_session_close` between `<!-- ICM-LOOP:START -->` and `<!-- ICM-LOOP:END -->` and stop. Needs no target. The only way the block leaves the toolkit. |
 | `--consolidate` | Read every article under `wiki/` but `index.md` and `log.md`, and the record. Print one forge proposal block for each pair of table rows whose cells before the last match, case folded, and whose last cells differ, and one for each `Status: Outdated` block with no `Superseded by` line. A header row is not a fact, and a section holding an `Outdated` or `Disputed` block is retired and its rows are skipped. Then print the roll up: one count row for each month whose newest line is older than `loop.archive_days`. Ids continue from the highest `FP-` id of that day in `log.forge_proposals`. Every evidence line is quoted with its path and line number. Writes nothing. |
 | `--replay` | Walk the record a day at a time and print one count row per day. A break, each printed as `FAIL`: a date that is not a calendar date, a line dated after today, a `Miss` line without six columns or with a sev other than 1, 2 or 3, a `Use` line without seven columns or with an outcome other than `ok`, `rework` or `abandoned`, a `Patched` line without four columns, and a `SCORECARD.md` row whose As of date has no line in the record that day. A ledger line dated before the line above it is printed as `warn` and is not a break, because it cannot be fixed without rewriting the record. Writes nothing. |
+| `--synthesise` | Read the record, `STATE.md` and `wiki/index.md` when it is there, and write `log.synthesis`, atomically: a derived page of at most `loop.synthesis_max_lines` lines. Its third line starts `DERIVED`, names its sources and the record it was built from as a line count and a newest date. Sections, in order: Where things stand, What is owed, What keeps going wrong (paths holding two or more `Miss` lines), What the business actually uses (the three paths with the most `Use` lines), First move, STATE CHECK. Every line quotes a line it read with its path and line number; it states no fact of its own and is never evidence. STATE CHECK marks every In Flight and Next Action line of `STATE.md` `HELD` or `STALE`. `STALE` has three causes: a version the line names is a tag under the nearest `.git` at or above the workspace, read off disk with no git binary; a thing the line names by a word and a number was last seen in the record on a line, or on a `Use` line under a task line of the same date, that holds a word from `loop.closed_words`; the `Updated` date is older than the newest record line. `HELD` means the record does not contradict the line, not that it proves it. A `STALE` line makes First move the rewrite of `STATE.md`. Refuses, exit 2, with no `STATE.md`, and when the file at `log.synthesis` exists without a `DERIVED` line, because then a person wrote it. `--synthesize` is the same flag. |
 | `--today DATE` | Count windows back from `DATE`. For tests and replays. Refused unless it is a calendar date. |
 
 Exit: 0 clean. 1 at least one index row carries a verdict other than `ok` or `unlogged`, the
-window is starved, `--consolidate` printed a proposal, or `--replay` found a break. 2 refused: no ledger at `log.ledger`, bad target, usage error, a glob entry in
+window is starved, `--consolidate` printed a proposal, `--replay` found a break, or `--synthesise` marked a line `STALE`. 2 refused: no ledger at `log.ledger`, bad target, usage error, a glob entry in
 `icm.defaults.json` outside its alphabet, a path key in `icm.defaults.json` that leaves the
 workspace or runs through a symlinked folder, an index path under a `never_write` entry, an
 `icm.defaults.json` it cannot read or that is not valid JSON, a `log.closes` that is empty,

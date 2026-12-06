@@ -910,6 +910,34 @@ c_state() {
         fi
         decisions_queue "$_st_f"
     fi
+    # The derived page that holds the handoff to account. It is only as good
+    # as the record it was built from, and it says which record that was: a
+    # line count and a newest date. A record that has moved on makes it stale.
+    _st_syn=$(icm_json_get "$ICM_DEFAULTS" log.synthesis 2>/dev/null) || _st_syn="SYNTHESIS.md"
+    if [ -f "$TARGET/$_st_syn" ] && [ ! -L "$TARGET/$_st_syn" ] && grep -q '^DERIVED [0-9]' "$TARGET/$_st_syn"; then
+        _st_led=$(icm_json_get "$ICM_DEFAULTS" log.ledger 2>/dev/null) || _st_led="_log/LOOP-LEDGER.md"
+        _st_cls=$(icm_json_get "$ICM_DEFAULTS" log.closes 2>/dev/null) || _st_cls="_log/closes"
+        _st_rec=$(
+            {
+                [ -f "$TARGET/$_st_led" ] && cat "$TARGET/$_st_led"
+                if [ -d "$TARGET/$_st_cls" ]; then
+                    for _st_c in "$TARGET/$_st_cls"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md; do
+                        [ -f "$_st_c" ] && cat "$_st_c"
+                    done
+                fi
+            } 2>/dev/null \
+                | sed -n 's/^| *\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\) *|.*/\1/p' \
+                | awk '{ n++; if ($1 > d) d = $1 } END { printf "%d line(s) through %s", n, (d == "") ? "none" : d }'
+        )
+        _st_has=$(sed -n 's/^DERIVED .* Record: \([0-9]* line(s) through [0-9a-z-]*\)\. .*/\1/p' "$TARGET/$_st_syn" | head -n 1)
+        if [ "$_st_has" != "$_st_rec" ]; then
+            icm_warn "$_st_syn was built from a record of ${_st_has:-unknown size}, the record now holds $_st_rec: it is older than the newest ledger line. run icm-loop.sh --synthesise"
+        elif grep -q '^- STALE ' "$TARGET/$_st_syn"; then
+            icm_warn "$_st_syn marks the handoff STALE: rewrite STATE.md against its STATE CHECK, then run icm-loop.sh --synthesise"
+        else
+            icm_ok "$_st_syn matches the record ($_st_rec) and marks every handoff line HELD"
+        fi
+    fi
     auto_patch_fence
     _st_today=$(icm_today)
     _st_md="$ICM_TMPDIR/stmd"
@@ -965,9 +993,14 @@ c_drift() {
     _dr_real="$ICM_TMPDIR/realtop"
     icm_top_entries "$TARGET" > "$_dr_real"
     _dr_miss=0
+    _dr_syn=$(icm_json_get "$ICM_DEFAULTS" log.synthesis 2>/dev/null) || _dr_syn="SYNTHESIS.md"
     while IFS= read -r _dr_e; do
         [ -n "$_dr_e" ] || continue
         if grep -q -x -F -- "$_dr_e" "$ICM_TMPDIR/documented"; then
+            :
+        elif [ "$_dr_e" = "$_dr_syn" ] && [ -f "$TARGET/$_dr_e" ] && grep -q '^DERIVED [0-9]' "$TARGET/$_dr_e"; then
+            # A derived page icm-loop.sh --synthesise wrote. No hand wrote it, so
+            # no hand owes the map a row for it.
             :
         else
             icm_fail "the workspace map in IDENTITY.md does not document: $_dr_e"
