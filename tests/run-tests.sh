@@ -3808,6 +3808,22 @@ printf '\nSee [a note](../../loose%%20note.md).\n' >> "$WORK/pack online-store/o
 run "$SCRIPTS/icm-check.sh" --links "$WORK/pack online-store"
 assert_not_out "a link to a loose file outside any workspace is not a cross-company link" "another workspace"
 
+# --- skill lint: a mode offered is a mode written ------------------------------
+SL=$(fixture "skill lint")
+mkdir -p "$SL/skills/a-skill" "$SL/skills/b-skill" "$SL/skills/c-skill"
+printf -- '---\nname: a-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "plan | ship"\n---\n\n# A\n\n## Mode: plan\n\nDo it.\n' > "$SL/skills/a-skill/SKILL.md"
+printf -- '---\nname: b-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "notes"\n---\n\nJust prose.\n' > "$SL/skills/b-skill/SKILL.md"
+printf -- '---\nname: c-skill\ndescription: "x"\nuser-invocable: true\nargument-hint: "draft <topic> | send"\n---\n\n# C\n\n| Mode | Does |\n|---|---|\n| `draft` | writes |\n| `send` | sends |\n' > "$SL/skills/c-skill/SKILL.md"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$SL"
+assert_out "a mode in the hint the body never names warns" "skills/a-skill/SKILL.md offers the mode ship in argument-hint and the body never names it"
+assert_not_out "a mode with its own heading passes" "offers the mode plan"
+assert_out "a skill with no heading after its frontmatter warns" "skills/b-skill/SKILL.md has no heading after its frontmatter"
+assert_out "modes named in backticks pass, and an argument is not a mode" "skills/c-skill/SKILL.md frontmatter is clean"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT"
+assert_out "skill lint passes on every toolkit skill" "warn 0   FAIL 0"
+run "$SCRIPTS/icm-check.sh" --frontmatter "$ROOT/examples/trade-business"
+assert_out "skill lint passes on the worked example's skills" "warn 0   FAIL 0"
+
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.
 SX=$(fixture "has secrets")

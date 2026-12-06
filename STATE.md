@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull request 40, forget and consolidate, waits on CI. Industry packs are built on a branch stacked on it.
+- Pull requests 40 and 41 wait on CI. Skill lint is built on a branch stacked on 41.
 
 ## Next Action
 
-- Agent patterns, the next row in `ROADMAP.md`: skill lint first.
+- Adoption, the next row in `ROADMAP.md`: an init command first.
 
 ## Blockers
 
@@ -22,5 +22,5 @@ One line each: the question, then `Default:` what happens on silence, then `By:`
 
 ## Last Agent
 
-- Updated: 2026-12-05
+- Updated: 2026-12-06
 - Agent: Claude Code, cloud session
