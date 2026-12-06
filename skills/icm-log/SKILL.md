@@ -230,7 +230,7 @@ grep '| Miss |' _log/LOOP-LEDGER.md | awk -F'|' '{ gsub(/^ +| +$/, "", $5); prin
 sh "$ICM_HOME/scripts/icm-loop.sh" .
 ```
 
-Exit 0 nothing waiting, 1 a verdict or the starvation check is waiting on a human, 2 no ledger. The flags are `--index` (the default), `--starve`, `--block`, `--consolidate` and `--today DATE`. In `show` mode you run `--index` or nothing.
+Exit 0 nothing waiting, 1 a verdict or the starvation check is waiting on a human, 2 no ledger. The flags are `--index` (the default), `--starve`, `--block`, `--consolidate`, `--replay` and `--today DATE`. In `show` mode you run `--index` or nothing.
 
 **Open calls**, the ones whose necessary column is still blank. A blank last column shows up as two pipes with nothing but spaces between them at end of line:
 

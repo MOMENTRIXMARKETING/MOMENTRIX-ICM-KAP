@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull request 42 carries packs and skill lint and waits on CI. The init command is built on a branch stacked on it.
+- Pull request 43 carries packs, skill lint and the init command and waits on CI. Self running is built on a branch stacked on it.
 
 ## Next Action
 
-- Self running, the next row in `ROADMAP.md`.
+- Release 2.0.0, the last row in `ROADMAP.md`: move Unreleased under a version heading once every pull request is merged and green.
 
 ## Blockers
 

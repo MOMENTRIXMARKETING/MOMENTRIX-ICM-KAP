@@ -3860,6 +3860,53 @@ assert_rc "init with an unknown flag exits 2" 2
 run "$SCRIPTS/icm-init.sh" --help
 assert_rc "init --help exits 0" 0
 
+# --- self running: rehearse the procedures, replay the record ------------------
+run "$SCRIPTS/icm-business.sh" --sops "$ROOT/examples/trade-business"
+assert_rc "the dry run of the example's procedures exits 0" 0
+assert_out "the dry run works on more than three procedures" "4 procedure(s) can run, 0 cannot"
+assert_out "a run sheet names the trigger" "trigger  a site visit is done"
+assert_out "a run sheet names the number and its last reading" "judged   quotes won out of quotes sent. target 1 in 2, last 1 in 1, as of 2026-09-12"
+assert_out "a run sheet prints each step as written" 'would    2. Price it with `skills/price-job/SKILL.md`'
+assert_out "a run sheet says nothing was done" "Nothing was written and no step was done."
+SR="$WORK/self running"
+cp -R "$ROOT/examples/trade-business" "$SR"
+snapshot "$SR" > "$SR.before"
+run "$SCRIPTS/icm-business.sh" --sop quoting/ "$SR"
+assert_rc "one procedure rehearsed alone exits 0" 0
+assert_not_out "one procedure alone prints no other" "-- leads --"
+run "$SCRIPTS/icm-loop.sh" --replay --today 2026-12-06 "$SR"
+assert_rc "replay of the example month passes" 0
+assert_out "replay counts the month" "replay ok: 18 line(s) across 9 day(s), 2026-09-01 to 2026-09-24, 0 break(s)"
+assert_out "replay checks every scorecard reading" "4 scorecard reading(s) checked against the record."
+snapshot "$SR" > "$SR.after"
+assert_same "rehearsal and replay change no file" "$SR.before" "$SR.after"
+awk '{ print } /^4\. / { print "5. Then read `no-such-file.md`." }' "$SR/leads/SOP.md" > "$SR/s.tmp" && mv "$SR/s.tmp" "$SR/leads/SOP.md"
+sed 's/^1\. .*/1. Not written yet. Write the steps./' "$SR/scheduling/SOP.md" > "$SR/s.tmp" && mv "$SR/s.tmp" "$SR/scheduling/SOP.md"
+run "$SCRIPTS/icm-business.sh" --sops "$SR"
+assert_rc "a procedure that cannot run exits 1" 1
+assert_out "a step naming a missing path is caught" 'FAIL a step names no-such-file.md, which is not on disk'
+assert_out "an unwritten procedure is caught" "scheduling/SOP.md cannot run: its steps are not written yet"
+assert_out "the count says how many can run" "2 procedure(s) can run, 2 cannot"
+run "$SCRIPTS/icm-business.sh" --sop nope "$SR"
+assert_rc "a folder the sheet does not list is refused" 2
+sed 's/| 22 | 2026-09-12 |/| 22 | 2026-09-13 |/' "$SR/SCORECARD.md" > "$SR/s.tmp" && mv "$SR/s.tmp" "$SR/SCORECARD.md"
+{
+    printf '| 2026-09-25 | Use | x | leads/CONTEXT.md | t | fine | 0 |\n'
+    printf '| 2026-02-30 | a task | 2 | a | 1 | 0/0/0/0 | 0 | none | x |\n'
+    printf '| 2026-09-25 | Miss | 9 | leads/SOP.md | w | f |\n'
+    printf '| 2026-09-02 | a late line | 2 | a | 1 | 0/0/0/0 | 0 | none | x |\n'
+} >> "$SR/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-loop.sh" --replay --today 2026-12-06 "$SR"
+assert_rc "a record with breaks exits 1" 1
+assert_out "a scorecard reading with no line that day is a break" 'SCORECARD.md reads `leads/` as 22 on 2026-09-13, and the record holds no line that day'
+assert_out "a Use line with an unknown outcome is a break" "is a Use line with outcome fine"
+assert_out "a date that is not a day is a break" "is dated 2026-02-30, which is not a calendar date"
+assert_out "a Miss line with a sev out of range is a break" "is a Miss line with sev 9"
+assert_out "a line out of time order is shown, not failed" "warn _log/LOOP-LEDGER.md:"
+assert_out "replay counts its breaks" "4 break(s)"
+run "$SCRIPTS/icm-loop.sh" --replay --today 2026-09-10 "$ROOT/examples/trade-business"
+assert_out "a line dated after today is a break" "after today, 2026-09-10"
+
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.
 SX=$(fixture "has secrets")

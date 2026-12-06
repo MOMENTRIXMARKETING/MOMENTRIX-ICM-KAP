@@ -17,13 +17,13 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 | Industry packs | Four starting answer sheets under `examples/packs`, listed from the disk and copied by `icm-business.sh --pack`. A link from one workspace into another fails the links check | every pack builds and checks clean, the trades pack runs leads to invoicing, a planted cross-company link fails, in the harness |
 | Agent patterns | Skill lint in `icm-check.sh --frontmatter`. The decision matrix, lanes, standing approvals and the task ledger were already in the `GOAL.md` and ledger templates, so nothing new was invented for them | skill lint passes on every toolkit skill and catches a planted missing mode, in the harness |
 | Adoption | `scripts/icm-init.sh`, one command from an empty folder to a checked workspace; a one command start on the front page; `CONTRIBUTING.md` and `SECURITY.md` | init with a pack builds, installs and checks clean in seconds and stops before the apply on a live folder, in the harness |
+| Self running | `icm-business.sh --sops` rehearses every procedure as a run sheet with its trigger, owner, number and steps. `icm-loop.sh --replay` walks the record a day at a time and fails a scorecard reading with no logged line behind it. Both write nothing | the dry run works on four procedures and the replay of the example month passes, in the harness |
 | Closed routing graph | A routed folder with no job card fails; a job card nothing routes to fails; a stray top-level folder warns or fails by config; exit duties in the job card templates | planted cardless, unrouted and stray folders each caught in the harness |
 
 ## Next, in order
 
 | Row | Scope | Gate | Why it is not in the first pull request |
 |---|---|---|---|
-| Self running | Runnable SOP headers, an event spine, replay, closed loop scorecards, an audit trail | A dry run works on three SOPs; replay of the example month passes | Depends on everything above |
 | Release 2.0.0 | Tag, notes | Every pull request merged and green | Last |
 
 ## What will not be built
@@ -34,4 +34,5 @@ What is built, what is left, in the order it ships. One pull request per row. A 
 - Removing numeric stage prefixes. The prefix is the one place a stage's order lives. Moving it to a table makes two places.
 - The library split. It changes no behaviour a user sees and touches every script.
 - A docs site. A second copy of the docs is a second place to go stale. The markdown in this repo is the site.
+- A scheduler or a daemon. The toolkit says which procedure a trigger fires and whether it can run. The host that owns the clock, a cron or an agent, fires it.
 - A real business inside this repo. This repo is public. A real business runs in its own private workspace built with this toolkit.

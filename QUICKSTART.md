@@ -543,6 +543,16 @@ sh "$ICM_HOME/scripts/icm-business.sh" --pack trades .
 A pack is a filled sheet under `examples/packs`, nothing more. It never replaces a sheet you
 already have. One company, one workspace: a link from one workspace into another fails the check.
 
+Before an agent or a cron runs the business, rehearse it and replay what it logged:
+
+```sh
+sh "$ICM_HOME/scripts/icm-business.sh" --sops .     # every SOP as a run sheet, nothing done
+sh "$ICM_HOME/scripts/icm-loop.sh" --replay .       # the record, a day at a time
+```
+
+The first says which procedures can run and names the step that stops one. The second fails a
+scorecard number with no logged work behind it.
+
 ---
 
 ## Where to go next

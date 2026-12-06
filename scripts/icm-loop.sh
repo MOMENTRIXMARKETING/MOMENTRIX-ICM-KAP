@@ -1,7 +1,7 @@
 #!/bin/sh
 # icm-loop.sh - the librarian for the loop.
 #
-# Four jobs, all mechanical, none of them judgment:
+# Five jobs, all mechanical, none of them judgment:
 #   --index   read _log/LOOP-LEDGER.md, every close file under _log/closes and
 #             the workspace, write _log/SKILL-INDEX.md: one row per skill, job
 #             card and rule book, with use counts, open misses, recurrences
@@ -16,6 +16,9 @@
 #             Outdated block with no pointer, then the months old enough to
 #             roll up. Every evidence line is quoted with its path and line
 #             number. It writes nothing.
+#   --replay  walk the record a day at a time and hold it to its word: in
+#             time order, every line in a counted shape, every scorecard
+#             reading backed by a line that day. It writes nothing.
 #
 # It writes exactly one file, <target>/_log/SKILL-INDEX.md, and only in --index
 # mode. It never touches the ledger, a rule book, a job card or a skill. The
@@ -40,7 +43,7 @@ set -e
 
 usage() {
     cat <<'ICM_USAGE'
-usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate]
+usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--replay]
                    [--today YYYY-MM-DD] [-h|--help] [target-dir]
 
 Compiles the skill index from the ledger, or checks it for starvation, or
@@ -53,6 +56,8 @@ With no mode flag, --index runs.
   --block         print the Session Close block between its markers, nothing written
   --consolidate   print a proposal for each wiki contradiction and each Outdated
                   block with no pointer, then the ledger roll up, nothing written
+  --replay        walk the record a day at a time: time order, line shapes and
+                  every scorecard reading backed by a line that day, nothing written
   --today DATE    count windows back from DATE instead of today (tests, replays)
   -h, --help      this text
 
@@ -85,6 +90,7 @@ while [ $# -gt 0 ]; do
         --starve)  set_mode starve ;;
         --block)   set_mode block ;;
         --consolidate) set_mode consolidate ;;
+        --replay)  set_mode replay ;;
         --today)
             [ $# -ge 2 ] || { printf 'FAIL --today needs a date\n' >&2; exit 2; }
             TODAY="$2"
@@ -329,6 +335,106 @@ END {
     printf "%d proposal(s), %d month(s) rolled up.\n", nprop, rolled
     exit (nprop > 0) ? 1 : 0
 }' "$WIKILINES"
+    exit $?
+fi
+
+# -------------------------------------------------------------- replay ---
+# The audit trail, walked. Read only. The record is replayed a day at a time
+# and held to what it claims to be: every Miss, Use and Patched line in the
+# shape the loop counts, no date that is not a day, a line out of time order
+# shown, and every reading on the scorecard backed
+# by a line in the record on the day it was read. A break is a line the
+# record cannot stand behind. Nothing is written.
+if [ "$MODE" = replay ]; then
+    SCORE="$TARGET/SCORECARD.md"
+    [ -f "$SCORE" ] || SCORE=/dev/null
+    awk -F '|' -v today="$TODAY" -v ledger="$LEDGER" -v ledgerfile="$LEDGER_FILE" -v score="$SCORE" -v target="$TARGET" -v closelist="$CLOSELIST" '
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function isdate(s,   y, m, d, dim) {
+    if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return 0
+    y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
+    if (m < 1 || m > 12 || d < 1) return 0
+    dim = 31
+    if (m == 4 || m == 6 || m == 9 || m == 11) dim = 30
+    if (m == 2) dim = ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : 28
+    return d <= dim
+}
+function brk(msg) { nbrk++; bmsg[nbrk] = msg }
+function rel(file) { return file == ledgerfile ? ledger : substr(file, length(target) + 2) }
+function count(file, inledger,   line, n, f, nf, d, k, ln, prev, prevln) {
+    ln = 0; prev = ""
+    while ((getline line < file) > 0) {
+        ln++
+        if (line !~ /^\|/) continue
+        nf = split(line, f, "|")
+        d = trim(f[2])
+        if (d !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) continue
+        if (!isdate(d)) { brk(sprintf("%s:%d is dated %s, which is not a calendar date", rel(file), ln, d)); continue }
+        if (d > today) brk(sprintf("%s:%d is dated %s, after today, %s", rel(file), ln, d, today))
+        if (inledger && prev != "" && d < prev) {
+            nwarn++
+            wmsg[nwarn] = sprintf("%s:%d is dated %s, below line %d dated %s. A merge or a back-dated line: it cannot be fixed without rewriting the record, so it is shown, not failed", ledger, ln, d, prevln, prev)
+        }
+        if (inledger) { prev = d; prevln = ln }
+        total++
+        if (!(d in dseen)) { dseen[d] = 1; days[++nd] = d }
+        dlines[d]++
+        k = trim(f[3])
+        if (k == "Miss") {
+            dmiss[d]++
+            if (nf != 8) brk(sprintf("%s:%d is a Miss line with %d column(s), the shape has 6", rel(file), ln, nf - 2))
+            else if (trim(f[4]) !~ /^[123]$/) brk(sprintf("%s:%d is a Miss line with sev %s, sev is 1, 2 or 3", rel(file), ln, trim(f[4])))
+        } else if (k == "Use") {
+            duse[d]++
+            if (nf != 9) brk(sprintf("%s:%d is a Use line with %d column(s), the shape has 7", rel(file), ln, nf - 2))
+            else if (trim(f[7]) !~ /^(ok|rework|abandoned)$/) brk(sprintf("%s:%d is a Use line with outcome %s, outcome is ok, rework or abandoned", rel(file), ln, trim(f[7])))
+        } else if (k == "Patched") {
+            dpat[d]++
+            if (nf != 6) brk(sprintf("%s:%d is a Patched line with %d column(s), the shape has 4", rel(file), ln, nf - 2))
+        } else if (nf == 7) dcall[d]++
+        else dtask[d]++
+    }
+    close(file)
+}
+BEGIN {
+    count(ledgerfile, 1)
+    while ((getline cf < closelist) > 0) if (cf != "") count(cf, 0)
+    for (i = 2; i <= nd; i++) {
+        v = days[i]
+        for (j = i - 1; j >= 1 && days[j] > v; j--) days[j + 1] = days[j]
+        days[j + 1] = v
+    }
+    print "# REPLAY"
+    print ""
+    print "Read only. The record, a day at a time."
+    print ""
+    print "| Day | Lines | Tasks | Calls | Misses | Uses | Patched |"
+    print "|---|---|---|---|---|---|---|"
+    for (i = 1; i <= nd; i++) {
+        d = days[i]
+        printf "| %s | %d | %d | %d | %d | %d | %d |\n", d, dlines[d], dtask[d], dcall[d], dmiss[d], duse[d], dpat[d]
+    }
+    print ""
+    nread = 0
+    while ((getline line < score) > 0) {
+        if (line !~ /^\|/) continue
+        nf = split(line, f, "|")
+        if (nf < 7) continue
+        d = trim(f[6])
+        if (d !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) continue
+        nread++
+        if (!(d in dseen))
+            brk(sprintf("SCORECARD.md reads %s as %s on %s, and the record holds no line that day. A number is read off work that was logged", trim(f[2]), trim(f[5]), d))
+    }
+    if (score != "/dev/null") printf "%d scorecard reading(s) checked against the record.\n\n", nread
+    for (i = 1; i <= nwarn; i++) printf "warn %s\n", wmsg[i]
+    if (nwarn > 0) print ""
+    for (i = 1; i <= nbrk; i++) printf "FAIL %s\n", bmsg[i]
+    if (nbrk > 0) print ""
+    if (nd > 0) printf "replay %s: %d line(s) across %d day(s), %s to %s, %d break(s)\n", nbrk ? "broke" : "ok", total, nd, days[1], days[nd], nbrk
+    else printf "replay %s: no dated line in the record, %d break(s)\n", nbrk ? "broke" : "ok", nbrk
+    exit nbrk ? 1 : 0
+}'
     exit $?
 fi
 

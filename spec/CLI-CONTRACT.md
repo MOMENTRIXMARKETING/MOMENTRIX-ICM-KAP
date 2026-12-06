@@ -494,7 +494,7 @@ or environment. CI runs it on every pull request.
 ### 3.5b `icm-business.sh`
 
 ```
-usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [target-dir]
+usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [--sops] [--sop FOLDER] [target-dir]
 ```
 
 Reads the `## Functions` table in `BUSINESS.md` at the target and creates, for every row, the
@@ -514,6 +514,14 @@ check then holds the index to its word: a listed function with no job card or `S
 row under `## Connections` or `## Roles` naming a function the Functions table does not list
 fails, an Owner with no row in Roles fails when Roles exists, and a function with no scorecard
 row fails when `SCORECARD.md` exists.
+
+**Rehearsal.** `--sops` reads every function's `SOP.md` as a run sheet and prints, per
+function, its trigger, its owner, its scorecard row and each numbered step under `## Steps` as
+written, prefixed `would`. `--sop FOLDER` does one function; a folder the sheet does not list is
+refused, exit 2. A procedure can run when its trigger is set, it has at least one numbered step,
+no step says `Not written yet`, and every backticked token in a step that holds a slash or ends
+in `.md` is on disk under the function folder or the workspace root. Exit 0 every procedure can
+run, 1 at least one cannot. It writes nothing and does no step.
 
 **Industry packs.** A pack is a folder under `examples/packs` holding `BUSINESS.md.tmpl`, a
 filled answer sheet for one kind of business. `--packs` lists them from the disk and exits 0:
@@ -540,12 +548,12 @@ user, 2 a usage error, a target that is not a directory, or a step that refused.
 ### 3.6 `icm-loop.sh`
 
 ```
-usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--today YYYY-MM-DD] [-h|--help] [target-dir]
+usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--replay] [--today YYYY-MM-DD] [-h|--help] [target-dir]
 ```
 
 The librarian. It counts, it never judges, and it is the half of the weekly cron that needs no
 model. **These are the flag names. `--index`, `--starve`, `--block`, `--consolidate`,
-`--today`. KEEP all five.** One mode flag per invocation; two is a usage error, exit 2. No mode flag means
+`--replay`, `--today`. KEEP all six.** One mode flag per invocation; two is a usage error, exit 2. No mode flag means
 `--index`.
 
 | Flag | Meaning |
@@ -554,10 +562,11 @@ model. **These are the flag names. `--index`, `--starve`, `--block`, `--consolid
 | `--starve` | Print the starvation check for the `loop.starve_days` window and stop. Writes nothing. |
 | `--block` | Print `icm_body_session_close` between `<!-- ICM-LOOP:START -->` and `<!-- ICM-LOOP:END -->` and stop. Needs no target. The only way the block leaves the toolkit. |
 | `--consolidate` | Read every article under `wiki/` but `index.md` and `log.md`, and the record. Print one forge proposal block for each pair of table rows whose cells before the last match, case folded, and whose last cells differ, and one for each `Status: Outdated` block with no `Superseded by` line. A header row is not a fact, and a section holding an `Outdated` or `Disputed` block is retired and its rows are skipped. Then print the roll up: one count row for each month whose newest line is older than `loop.archive_days`. Ids continue from the highest `FP-` id of that day in `log.forge_proposals`. Every evidence line is quoted with its path and line number. Writes nothing. |
+| `--replay` | Walk the record a day at a time and print one count row per day. A break, each printed as `FAIL`: a date that is not a calendar date, a line dated after today, a `Miss` line without six columns or with a sev other than 1, 2 or 3, a `Use` line without seven columns or with an outcome other than `ok`, `rework` or `abandoned`, a `Patched` line without four columns, and a `SCORECARD.md` row whose As of date has no line in the record that day. A ledger line dated before the line above it is printed as `warn` and is not a break, because it cannot be fixed without rewriting the record. Writes nothing. |
 | `--today DATE` | Count windows back from `DATE`. For tests and replays. Refused unless it is a calendar date. |
 
 Exit: 0 clean. 1 at least one index row carries a verdict other than `ok` or `unlogged`, the
-window is starved, or `--consolidate` printed a proposal. 2 refused: no ledger at `log.ledger`, bad target, usage error, a glob entry in
+window is starved, `--consolidate` printed a proposal, or `--replay` found a break. 2 refused: no ledger at `log.ledger`, bad target, usage error, a glob entry in
 `icm.defaults.json` outside its alphabet, a path key in `icm.defaults.json` that leaves the
 workspace or runs through a symlinked folder, an index path under a `never_write` entry, an
 `icm.defaults.json` it cannot read or that is not valid JSON, a `log.closes` that is empty,
@@ -1316,6 +1325,7 @@ back.
 | industry packs | `--packs` lists every folder under `examples/packs` holding a sheet. Each pack, copied by `--pack` into an empty folder and run through plan and apply, passes the full check with no FAIL. The trades pack holds a procedure for leads, quoting, scheduling, delivery and invoicing; the bakery pack makes no quoting folder. A target with a sheet refuses a pack and keeps its sheet, a name with a slash and an unknown name exit 2, `--dry-run` copies nothing. A link from one built pack into another fails `--links` naming the other workspace, and a link to a loose file outside any workspace does not. |
 | skill lint | A skill offering `plan \| ship` with a heading for `plan` alone warns naming `ship`. A skill with no heading after its frontmatter warns. A skill naming its modes in backticks, one of them taking an argument, is clean. Every toolkit skill and every skill in the worked trade example passes with no warn. |
 | init | `icm-init.sh --pack trades` on a folder that does not exist creates it, exits 0, ends on a check with no FAIL, and takes well under ten minutes. A second run exits 0. `--archetype wiki` with no sheet installs the wiki index. A folder holding its own `CONTEXT.md` exits 1 before the apply, with no `IDENTITY.md` written and the user's file byte for byte. An unknown pack and an unknown flag exit 2. |
+| self running | `--sops` on `examples/trade-business` exits 0 with four procedures that can run, each run sheet naming its trigger, its number with the last reading, and its steps as written. `--replay` on the same example exits 0 counting 18 lines across 9 days with 4 scorecard readings checked, and neither changes a file. A step naming a missing path and an unwritten procedure each exit 1 by name; an unlisted folder exits 2. A scorecard reading with no line that day, a `Use` line with an unknown outcome, a date that is not a day, a `Miss` line with sev 9 and a line dated after today are each a break; a line out of time order is a warn. |
 | closes folder | A fixture with a ledger and a `log.closes` folder holding two close files by two agents, a README, a file with no date in its name and a link out of the folder: `--starve` counts both close files in the window, `--index` prints the Closes line, calls the sev 3 miss in a close file a hole on its rule book, never reads the README, the undated name or the link, and leaves the ledger byte identical. A workspace `log.closes` of `../outside` exits 2 naming the key. A workspace with no folder prints no Closes line. |
 | path keys confined | A workspace `log.skill_index` of `../outside.md`, `/tmp/x.md` or `a/../../x.md` makes `icm-loop.sh --index`, `icm-check.sh`, `icm-plan.sh`, `icm-apply.sh` and `icm-rollback.sh` exit 2 naming the key, and no file appears beside the workspace or at `/tmp/x.md`. A `log.ledger` of `../ledger.md` makes `--starve` exit 2 before it reads. A value starting with `-`, holding a newline, a space or a `..` part, an empty one, a `<` `>` pair other than `<task>`, a home folder, a new key under `log` and an entry of a list there are each refused at load naming the full key. `<task>` and a deeper relative path still load, and the loop writes the index where a confined key says. A toolkit file with a bad path key is refused naming that file. At use, a committed `_log` that is a symlink and a `log.skill_index` through a symlinked folder each make `--index` exit 2 naming the key with no index written outside, and a `log.skill_index` of `.git/hooks/pre-commit` exits 2 naming the `never_write` entry and leaves the hook byte for byte, while `--starve`, which writes nothing, still runs. `.GIT/hooks/pre-commit` and `.Git/hooks/pre-commit` exit 2 naming `.git` the same way, and a workspace `never_write` entry `Keep*` refuses an index under `keepme`, named as written. A `log.skill_index` whose last part is a symlink to a folder outside, a committed `_log/SKILL-INDEX.md` that is such a symlink, and a last part linking to `.git/hooks` each exit 2 with nothing written where the link points; a `log.skill_index` naming a folder exits 2 with nothing written inside it; a `_log/LOOP-LEDGER.md` that is a symlink makes `--starve` exit 2 before it reads. Section 3.0 names every entry of `ICM_PATH_KEYS` in `scripts/icm_lib.sh`. |
 
