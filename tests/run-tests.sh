@@ -3907,6 +3907,72 @@ assert_out "replay counts its breaks" "4 break(s)"
 run "$SCRIPTS/icm-loop.sh" --replay --today 2026-09-10 "$ROOT/examples/trade-business"
 assert_out "a line dated after today is a break" "after today, 2026-09-10"
 
+# --- synthesise: the handoff held to account -----------------------------------
+# STATE.md is written by hand. The synthesis is derived, quotes what it read,
+# and marks every In Flight and Next Action line HELD or STALE.
+SY="$WORK/synthesis"
+cp -R "$ROOT/examples/trade-business" "$SY"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "the synthesis of the example exits 0" 0
+assert_out "the synthesis says it is derived and names its record" "DERIVED 2026-09-24 by icm-loop.sh --synthesise from \`_log/LOOP-LEDGER.md\`, \`STATE.md\`, \`wiki/index.md\`. Record: 18 line(s) through 2026-09-24."
+assert_out "an open handoff line is HELD with its reason" 'HELD `STATE.md:7` In Flight: "EXAMPLE job 15, a pergola: quoted, waiting on the customer." <- no record line names job 15'
+assert_out "the first move is the next action, quoted with its line" '- quoting: follow up the job 15 quote once, at day five. (`STATE.md:11`)'
+assert_out "use is counted from the record" "invoicing/CONTEXT.md: 4 use line(s), last 2026-09-24 (\`_log/LOOP-LEDGER.md:67\`)"
+assert_same "the example's committed synthesis is what the mode writes" "$SY/SYNTHESIS.md" "$ROOT/examples/trade-business/SYNTHESIS.md"
+SY_MAX=$(sed -n 's/.*"synthesis_max_lines": *\([0-9]*\).*/\1/p' "$ROOT/icm.defaults.json")
+if [ "$(wc -l < "$SY/SYNTHESIS.md")" -le "$SY_MAX" ]; then
+    t_pass "the synthesis stays inside its line ceiling"
+else
+    t_fail "the synthesis stays inside its line ceiling" "$(wc -l < "$SY/SYNTHESIS.md") lines, ceiling $SY_MAX"
+fi
+run "$SCRIPTS/icm-check.sh" --drift "$SY"
+assert_out "the check accepts a synthesis that matches the record" "SYNTHESIS.md matches the record (18 line(s) through 2026-09-24) and marks every handoff line HELD"
+
+# A shipped thing named as in flight. Job 14 closed on the record.
+sed 's/^- EXAMPLE job 15, a pergola: quoted, waiting on the customer\./- EXAMPLE job 14, the deck: stage two under way./' \
+    "$ROOT/examples/trade-business/STATE.md" > "$SY/STATE.md"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "a stale handoff line exits 1" 1
+assert_out "the planted stale line is caught with its evidence quoted" 'STALE `STATE.md:7` In Flight: "EXAMPLE job 14, the deck: stage two under way." <- job 14 was last seen at _log/LOOP-LEDGER.md:67 and _log/LOOP-LEDGER.md:66 says closed'
+assert_out "a stale handoff makes the rewrite the first move" 'Rewrite `STATE.md`: 1 line(s) below are STALE.'
+assert_out "the line beside it is still HELD" 'HELD `STATE.md:11` Next Action'
+run "$SCRIPTS/icm-check.sh" --drift "$SY"
+assert_out "the check warns on a synthesis that marks the handoff stale" "SYNTHESIS.md marks the handoff STALE"
+
+# A version that is already a tag on disk. Read off the disk, no git binary.
+cp "$ROOT/examples/trade-business/STATE.md" "$SY/STATE.md"
+mkdir -p "$SY/.git/refs/tags"
+: > "$SY/.git/refs/tags/v9.9.9"
+sed 's/^- quoting: follow up the job 15 quote once, at day five\./- Tag `v9.9.9` on the merge commit, if the tag is not there yet./' \
+    "$ROOT/examples/trade-business/STATE.md" > "$SY/STATE.md"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "a next action naming a tag that exists exits 1" 1
+assert_out "the tag on disk is the evidence" '<- tag v9.9.9 is on disk'
+rm -f "$SY/.git/refs/tags/v9.9.9"
+rmdir "$SY/.git/refs/tags" "$SY/.git/refs" "$SY/.git"
+
+# A handoff older than the record.
+sed 's/^- Updated: 2026-09-24/- Updated: 2026-09-20/' "$ROOT/examples/trade-business/STATE.md" > "$SY/STATE.md"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "a handoff dated before the newest record line exits 1" 1
+assert_out "the old Updated date is marked STALE" 'STALE `STATE.md:25` Updated 2026-09-20 <- the newest record line is 2026-09-24'
+
+# The record moves on and the synthesis is not rebuilt.
+cp "$ROOT/examples/trade-business/STATE.md" "$SY/STATE.md"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "the restored handoff is clean again" 0
+printf '| 2026-09-24 | Use | quoting | quoting/CONTEXT.md | EXAMPLE job 15 follow up | ok | 0 |\n' >> "$SY/_log/LOOP-LEDGER.md"
+run "$SCRIPTS/icm-check.sh" --drift "$SY"
+assert_out "the check warns when the record is newer than the synthesis" "SYNTHESIS.md was built from a record of 18 line(s) through 2026-09-24, the record now holds 19 line(s) through 2026-09-24: it is older than the newest ledger line"
+
+# A page a person wrote is never replaced.
+printf '# my own notes\n' > "$SY/SYNTHESIS.md"
+run "$SCRIPTS/icm-loop.sh" --synthesise --today 2026-09-24 "$SY"
+assert_rc "a hand written file at the synthesis path is refused" 2
+assert_out "the refusal says whose file it is" "does not carry the DERIVED line, so it is yours. nothing was written"
+run cat "$SY/SYNTHESIS.md"
+assert_out "the hand written file is untouched" "# my own notes"
+
 # --- secrets: no key, token or password reaches a commit ----------------------
 # Every planted value is built from halves, so this file never matches itself.
 SX=$(fixture "has secrets")

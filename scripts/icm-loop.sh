@@ -1,7 +1,7 @@
 #!/bin/sh
 # icm-loop.sh - the librarian for the loop.
 #
-# Five jobs, all mechanical, none of them judgment:
+# Six jobs, all mechanical, none of them judgment:
 #   --index   read _log/LOOP-LEDGER.md, every close file under _log/closes and
 #             the workspace, write _log/SKILL-INDEX.md: one row per skill, job
 #             card and rule book, with use counts, open misses, recurrences
@@ -20,8 +20,12 @@
 #             time order, every line in a counted shape, every scorecard
 #             reading backed by a line that day. It writes nothing.
 #
-# It writes exactly one file, <target>/_log/SKILL-INDEX.md, and only in --index
-# mode. It never touches the ledger, a rule book, a job card or a skill. The
+#   --synthesise  read the record, STATE.md and wiki/index.md and write
+#             SYNTHESIS.md, a derived page that holds the handoff to account:
+#             every In Flight and Next Action line marked HELD or STALE.
+#
+# It writes two files and no others: <target>/_log/SKILL-INDEX.md in --index
+# mode and <target>/SYNTHESIS.md in --synthesise mode. It never touches the ledger, a rule book, a job card or a skill. The
 # index is a compiled artifact, overwritten every run: the ledger is the record.
 #
 # No model is needed to run it. A cron, a CI job or a shell alias gets the same
@@ -44,7 +48,7 @@ set -e
 usage() {
     cat <<'ICM_USAGE'
 usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate] [--replay]
-                   [--today YYYY-MM-DD] [-h|--help] [target-dir]
+                   [--synthesise] [--today YYYY-MM-DD] [-h|--help] [target-dir]
 
 Compiles the skill index from the ledger, or checks it for starvation, or
 prints the Session Close block. target-dir defaults to the current directory.
@@ -58,6 +62,9 @@ With no mode flag, --index runs.
                   block with no pointer, then the ledger roll up, nothing written
   --replay        walk the record a day at a time: time order, line shapes and
                   every scorecard reading backed by a line that day, nothing written
+  --synthesise    read the record, STATE.md and wiki/index.md, write SYNTHESIS.md:
+                  a derived page that marks every In Flight and Next Action
+                  line HELD or STALE against the record and the tags on disk
   --today DATE    count windows back from DATE instead of today (tests, replays)
   -h, --help      this text
 
@@ -91,6 +98,7 @@ while [ $# -gt 0 ]; do
         --block)   set_mode block ;;
         --consolidate) set_mode consolidate ;;
         --replay)  set_mode replay ;;
+        --synthesise|--synthesize) set_mode synthesise ;;
         --today)
             [ $# -ge 2 ] || { printf 'FAIL --today needs a date\n' >&2; exit 2; }
             TODAY="$2"
@@ -436,6 +444,267 @@ BEGIN {
     exit nbrk ? 1 : 0
 }'
     exit $?
+fi
+
+# ---------------------------------------------------------- synthesise ---
+# The handoff held to account. STATE.md is written by hand at Session Close
+# and the check holds its shape and its date, not its claims. This mode reads
+# the record, STATE.md and wiki/index.md and writes one derived page: where
+# things stand, what is owed, what repeats, what is used, the first move, and
+# a STATE CHECK that marks every In Flight and Next Action line HELD or STALE
+# against the record and the tags on disk. Every line it writes quotes a line
+# it read, with its path and line number. It states no fact of its own.
+#
+# STALE has three mechanical causes and no others:
+#   a version the line names is already a tag on disk;
+#   a thing the line names by word and number (job 14, PR 44) was last seen
+#     in the record on a line, or under a task line, that holds a closing word;
+#   the handoff's Updated date is older than the newest record line.
+# HELD means the record does not contradict the line. It is not proof.
+if [ "$MODE" = synthesise ]; then
+    SYN=$(icm_key_path "$TARGET" log.synthesis "SYNTHESIS.md" write) || exit 2
+    SYN_MAX=$(icm_json_num "$ICM_DEFAULTS" loop.synthesis_max_lines 40)
+    SYN_CLOSED=$(icm_json_get "$ICM_DEFAULTS" loop.closed_words 2>/dev/null) || SYN_CLOSED="closed|shipped|merged|released|tagged|cancelled"
+    SYN_FILE="$TARGET/$SYN"
+    if [ -L "$SYN_FILE" ] || { [ -e "$SYN_FILE" ] && [ ! -f "$SYN_FILE" ]; }; then
+        icm_die "$SYN is not a regular file. nothing was written."
+    fi
+    if [ -f "$SYN_FILE" ] && ! grep -q '^DERIVED [0-9]' "$SYN_FILE"; then
+        icm_die "$SYN exists and does not carry the DERIVED line, so it is yours. nothing was written. move it, then rerun."
+    fi
+    STATE_FILE="$TARGET/STATE.md"
+    [ -f "$STATE_FILE" ] || icm_die "no STATE.md. there is no handoff to hold to account."
+
+    LOC="$ICM_TMPDIR/loop-loc.$$"
+    TAGS="$ICM_TMPDIR/loop-tags.$$"
+    SYNOUT="$ICM_TMPDIR/loop-syn.$$"
+    awk -v p="$LEDGER" '/^\| *[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] *\|/ { printf "%s:%d\t%s\n", p, NR, $0 }' "$LEDGER_FILE" > "$LOC"
+    while IFS= read -r _sy_f; do
+        [ -n "$_sy_f" ] || continue
+        awk -v p="$CLOSES/${_sy_f##*/}" '/^\| *[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] *\|/ { printf "%s:%d\t%s\n", p, NR, $0 }' "$_sy_f" >> "$LOC"
+    done < "$CLOSELIST"
+
+    # Tags are read off the disk, never asked of a git binary: the nearest
+    # .git directory at or above the workspace, loose refs and packed refs.
+    : > "$TAGS"
+    _sy_d="$TARGET"
+    while [ -n "$_sy_d" ] && [ "$_sy_d" != "/" ]; do
+        if [ -d "$_sy_d/.git" ]; then
+            if [ -d "$_sy_d/.git/refs/tags" ]; then
+                ( cd "$_sy_d/.git/refs/tags" && find . -type f -print ) | sed 's|^\./||' >> "$TAGS"
+            fi
+            if [ -f "$_sy_d/.git/packed-refs" ]; then
+                sed -n 's|^[0-9a-f]* refs/tags/||p' "$_sy_d/.git/packed-refs" >> "$TAGS"
+            fi
+            break
+        fi
+        _sy_d=$(dirname -- "$_sy_d")
+    done
+
+    _sy_wiki="/dev/null"
+    _sy_src="\`$LEDGER\`, \`STATE.md\`"
+    if [ -f "$TARGET/wiki/index.md" ] && [ ! -L "$TARGET/wiki/index.md" ] && [ ! -L "$TARGET/wiki" ]; then
+        _sy_wiki="$TARGET/wiki/index.md"
+        _sy_src="$_sy_src, \`wiki/index.md\`"
+    fi
+
+    awk -F '|' -v today="$TODAY" -v max="$SYN_MAX" -v closedre="$SYN_CLOSED" \
+        -v statef="$STATE_FILE" -v tagsf="$TAGS" -v wikif="$_sy_wiki" -v src="$_sy_src" \
+        -v ws="$(basename -- "$TARGET")" '
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function clip(s, n) { return (length(s) > n) ? substr(s, 1, n - 3) "..." : s }
+function out(s) { o[++no] = s }
+# hasword(hay, w): w in hay, not inside a longer word or number. both lower case.
+function hasword(hay, w,   i, b, a, rest, off) {
+    rest = hay; off = 0
+    while ((i = index(rest, w)) > 0) {
+        b = (off + i == 1) ? " " : substr(hay, off + i - 1, 1)
+        a = substr(hay, off + i + length(w), 1)
+        if (b !~ /[a-z0-9]/ && a !~ /[a-z0-9]/) return 1
+        off += i; rest = substr(hay, off + 1)
+    }
+    return 0
+}
+function closing(s,   i) {
+    for (i = 1; i <= ncw; i++) if (hasword(s, cw[i])) return cw[i]
+    return ""
+}
+# check(text): sets verdict and why for one handoff line.
+function check(text,   rest, v, id, low, i, last, lastpair, w, nid) {
+    verdict = "HELD"; why = ""
+    rest = text
+    while (match(rest, /v?[0-9]+\.[0-9]+\.[0-9]+/)) {
+        v = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+        sub(/^v/, "", v)
+        if (("v" v) in tag) { verdict = "STALE"; why = "tag v" v " is on disk"; return }
+        if (v in tag) { verdict = "STALE"; why = "tag " v " is on disk"; return }
+    }
+    low = tolower(text); rest = low; nid = 0
+    while (match(rest, /[a-z]+ #?[0-9]+/)) {
+        id = substr(rest, RSTART, RLENGTH)
+        w = substr(rest, RSTART + RLENGTH, 1)
+        rest = substr(rest, RSTART + RLENGTH)
+        if (w ~ /[0-9.:-]/) continue
+        nid++
+        last = 0
+        for (i = 1; i <= nrec; i++) if (hasword(rlow[i], id)) last = i
+        if (last == 0) { if (why == "") why = "no record line names " id; continue }
+        w = closing(rlow[last]); lastpair = last
+        if (w == "" && rpair[last] > 0) { w = closing(rlow[rpair[last]]); lastpair = rpair[last] }
+        if (w != "") {
+            verdict = "STALE"
+            why = id " was last seen at " rloc[last] " and " rloc[lastpair] " says " w ": " clip(rtxt[lastpair], 90)
+            return
+        }
+        why = id " was last seen open at " rloc[last]
+    }
+    if (why == "") why = "it names no version and no numbered thing the record could close"
+}
+BEGIN {
+    ncw = split(tolower(closedre), cw, "|")
+    while ((getline line < tagsf) > 0) if (line != "") tag[line] = 1
+    close(tagsf)
+    sec = ""; ln = 0
+    while ((getline line < statef) > 0) {
+        ln++
+        # the page is named after the handoff it checks, not after the folder
+        if (ln == 1 && line ~ /^# .* - State$/) { ws = substr(line, 3, length(line) - 10) }
+        if (line ~ /^## /) { sec = substr(line, 4); continue }
+        if (sec == "Last Agent" && line ~ /^- Updated: *[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) {
+            updated = line; sub(/^- Updated: */, "", updated); updated = substr(updated, 1, 10); updln = ln
+        }
+        if (line !~ /^- /) continue
+        t = trim(substr(line, 3))
+        if (t == "" || tolower(t) == "none") continue
+        ns[sec]++; st[sec, ns[sec]] = t; sl[sec, ns[sec]] = ln
+    }
+    close(statef)
+    ln = 0
+    while ((getline line < wikif) > 0) {
+        ln++
+        if (line !~ /^\|/) continue
+        n = split(line, f, "|")
+        if (n < 5) continue
+        d = trim(f[4])
+        if (d !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) continue
+        nwiki++
+        if (d >= wnew) {
+            wnew = d; wart = trim(f[2]); wln = ln
+            # a linked article name is shown as its text: the link is relative to wiki/
+            k = index(wart, "](")
+            if (substr(wart, 1, 1) == "[" && k > 0) wart = substr(wart, 2, k - 2)
+        }
+    }
+    if (wikif != "/dev/null") close(wikif)
+    FS = "\t"
+}
+{
+    loc = $1; row = $2
+    n = split(row, f, "|")
+    d = trim(f[2]); sel = trim(f[3])
+    nrec++; rloc[nrec] = loc; rtxt[nrec] = trim(row); rlow[nrec] = tolower(row); rpair[nrec] = 0
+    if (d > newest) newest = d
+    if (sel == "Miss") {
+        p = trim(f[5]); if (p == "") p = "none"
+        if (!(p in mc)) morder[++nm] = p
+        mc[p]++; mlast[p] = nrec; mwhat[p] = trim(f[6]); mdate[p] = d
+    } else if (sel == "Use") {
+        p = trim(f[5])
+        if (!(p in uc)) uorder[++nu] = p
+        uc[p]++; ulast[p] = nrec; udate[p] = d
+        if (ltask > 0 && ltaskd == d) rpair[nrec] = ltask
+    } else if (sel != "Patched" && n >= 11) {
+        ltask = nrec; ltaskd = d; ttask = trim(f[3])
+    }
+}
+END {
+    # the checks first: the first move depends on them
+    nchk = 0; nstale = 0
+    nsec = split("In Flight|Next Action", secs, "|")
+    for (s = 1; s <= nsec; s++) for (i = 1; i <= ns[secs[s]]; i++) {
+        check(st[secs[s], i])
+        nchk++; cv[nchk] = verdict
+        cl[nchk] = sprintf("- %s `STATE.md:%d` %s: \"%s\" <- %s", verdict, sl[secs[s], i], secs[s], clip(st[secs[s], i], 110), why)
+        if (verdict == "STALE") nstale++
+        else if (secs[s] == "Next Action" && firstheld == "") firstheld = sprintf("- %s (`STATE.md:%d`)", st[secs[s], i], sl[secs[s], i])
+    }
+    if (newest != "") {
+        nchk++
+        if (updated == "") { cv[nchk] = "STALE"; nstale++; cl[nchk] = sprintf("- STALE `STATE.md` carries no Updated date <- the newest record line is %s", newest) }
+        else if (updated < newest) { cv[nchk] = "STALE"; nstale++; cl[nchk] = sprintf("- STALE `STATE.md:%d` Updated %s <- the newest record line is %s", updln, updated, newest) }
+        else { cv[nchk] = "HELD"; cl[nchk] = sprintf("- HELD `STATE.md:%d` Updated %s <- the newest record line is %s", updln, updated, newest) }
+    }
+
+    out("# " ws " - Synthesis")
+    out("")
+    out(sprintf("DERIVED %s by icm-loop.sh --synthesise from %s. Record: %d line(s) through %s. Not a source of truth, never evidence. Regenerate it, never edit it.", today, src, nrec, newest == "" ? "none" : newest))
+    out(""); out("## Where things stand")
+    k = 0
+    for (i = 1; i <= ns["In Flight"] && k < 3; i++) { out(sprintf("- In flight: %s (`STATE.md:%d`)", st["In Flight", i], sl["In Flight", i])); k++ }
+    if (ns["In Flight"] > 3) out(sprintf("- and %d more in flight line(s) in `STATE.md`", ns["In Flight"] - 3))
+    if (ns["In Flight"] == 0) out("- `STATE.md` names nothing in flight")
+    if (ltask > 0) out(sprintf("- Last closed: %s %s (`%s`)", ltaskd, clip(ttask, 90), rloc[ltask]))
+    if (nwiki > 0) out(sprintf("- Knowledge: %d article(s), newest %s on %s (`wiki/index.md:%d`)", nwiki, wart, wnew, wln))
+    out(""); out("## What is owed")
+    k = 0
+    for (i = 1; i <= ns["Next Action"] && i <= 2; i++) { out(sprintf("- Next: %s (`STATE.md:%d`)", st["Next Action", i], sl["Next Action", i])); k++ }
+    for (i = 1; i <= ns["Blockers"] && i <= 1; i++) { out(sprintf("- Blocked: %s (`STATE.md:%d`)", st["Blockers", i], sl["Blockers", i])); k++ }
+    for (i = 1; i <= ns["Decisions Waiting"] && i <= 2; i++) { out(sprintf("- Decision: %s (`STATE.md:%d`)", clip(st["Decisions Waiting", i], 160), sl["Decisions Waiting", i])); k++ }
+    rest = ns["Next Action"] + ns["Blockers"] + ns["Decisions Waiting"] - k
+    if (rest > 0) out(sprintf("- and %d more owed line(s) in `STATE.md`", rest))
+    if (k == 0) out("- `STATE.md` names nothing owed")
+    out(""); out("## What keeps going wrong")
+    k = 0
+    for (pass = 0; pass < 3; pass++) {
+        best = ""
+        for (i = 1; i <= nm; i++) { p = morder[i]; if (mc[p] >= 2 && !(p in mdone) && (best == "" || mc[p] > mc[best])) best = p }
+        if (best == "") break
+        mdone[best] = 1; k++
+        out(sprintf("- %s: %d misses, last %s, %s (`%s`)", best, mc[best], mdate[best], clip(mwhat[best], 80), rloc[mlast[best]]))
+    }
+    if (k == 0) out("- no path holds two miss lines in the record")
+    out(""); out("## What the business actually uses")
+    k = 0
+    for (pass = 0; pass < 3; pass++) {
+        best = ""
+        for (i = 1; i <= nu; i++) { p = uorder[i]; if (!(p in udone) && (best == "" || uc[p] > uc[best])) best = p }
+        if (best == "") break
+        udone[best] = 1; k++
+        out(sprintf("- %s: %d use line(s), last %s (`%s`)", best, uc[best], udate[best], rloc[ulast[best]]))
+    }
+    if (k == 0) out("- the record holds no use line")
+    out(""); out("## First move")
+    if (nstale > 0) out(sprintf("- Rewrite `STATE.md`: %d line(s) below are STALE. Nothing above is safe to act on until it is.", nstale))
+    else if (firstheld != "") out(firstheld)
+    else out("- `STATE.md` names no next action. Write one.")
+    out(""); out("## STATE CHECK")
+    room = max - no
+    shown = 0
+    for (pass = 0; pass < 2; pass++) for (i = 1; i <= nchk; i++) {
+        if ((pass == 0) != (cv[i] == "STALE")) continue
+        if (shown >= room - 1 && nchk > room) continue
+        out(cl[i]); shown++
+    }
+    if (shown < nchk) out(sprintf("- and %d more HELD line(s), not shown", nchk - shown))
+    if (nchk == 0) out("- `STATE.md` holds no In Flight or Next Action line to check")
+    for (i = 1; i <= no; i++) print o[i]
+    exit nstale > 0 ? 1 : 0
+}' "$LOC" > "$SYNOUT" && _sy_rc=0 || _sy_rc=$?
+    case "$_sy_rc" in
+        0|1) ;;
+        *) icm_die "the synthesis could not be built. nothing was written." ;;
+    esac
+    icm_atomic_write "$SYN_FILE" < "$SYNOUT"
+    cat "$SYNOUT"
+    printf '\n'
+    if [ "$_sy_rc" -eq 1 ]; then
+        printf 'warn the handoff is STALE. rewrite STATE.md against the STATE CHECK, then rerun.\n'
+        printf 'result: a decision is waiting\n'
+        exit 1
+    fi
+    printf 'ok   wrote %s, every handoff line HELD\n' "$SYN"
+    printf 'result: clean\n'
+    exit 0
 fi
 
 # --------------------------------------------------------------- the walk ---

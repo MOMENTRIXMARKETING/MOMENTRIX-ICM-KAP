@@ -176,3 +176,6 @@ Everything below this heading is the record. Append here. Never edit above it ex
 | 2026-12-06 | self running: icm-business.sh --sops rehearses every procedure as a run sheet, icm-loop.sh --replay walks the record and fails a scorecard number with no logged work behind it | 2 | customer result | 1 | 0/0/0/0 | 0 | none | scripts/icm-loop.sh |
 | 2026-12-06 | Use | docs | docs/CONTEXT.md | release 2.0.0 | ok | 0 |
 | 2026-12-06 | release 2.0.0: version set in the plugin files and the defaults, changelog cut, roadmap emptied | 2 | ship date | 1 | 0/0/0/0 | 0 | none | CHANGELOG.md |
+| 2026-12-06 | Miss | 3 | CONTEXT.md | STATE.md shipped stale in 2.0.0: it named the release pull request as in flight and the tag as the next action after both were done. Session Close step 0 asks for a rewrite and nothing held the rewrite to the record or the tags | a derived check on every In Flight and Next Action line, run at Session Close: icm-loop.sh --synthesise |
+| 2026-12-06 | Use | scripts | scripts/CONTEXT.md | synthesise | ok | 1 |
+| 2026-12-06 | synthesise: icm-loop.sh --synthesise writes SYNTHESIS.md and marks every handoff line HELD or STALE against the record and the tags on disk; the planted stale line on the trade example is caught; the check warns on a synthesis older than the record | 2 | customer result | 1 | 0/0/1/0 | 0 | none | scripts/icm-loop.sh |

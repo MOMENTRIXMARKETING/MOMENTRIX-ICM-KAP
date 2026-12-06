@@ -12,6 +12,7 @@ momentrix-icm-kap-toolkit/
 ├── CONTEXT.md               # layer 1: where do I go
 ├── GOAL.md                  # the contract: done, purpose, lanes
 ├── STATE.md                 # the handoff: where the work stands
+├── SYNTHESIS.md             # derived: the handoff checked against the record
 ├── CLAUDE.md                # adapter, aliases IDENTITY.md
 ├── AGENTS.md                # adapter, a pointer for every other agent
 ├── GEMINI.md                # adapter, the same pointer

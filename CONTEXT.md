@@ -30,7 +30,7 @@ For the Orchestra view, run `sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-vie
 
 1. Read `IDENTITY.md`, the map.
 2. Pick one Routing row.
-3. Read `STATE.md`: where the last agent left the work. Read `GOAL.md`: run to its done lines, call the owner only on its Calls.
+3. Read `SYNTHESIS.md`, the derived check on the handoff, then `STATE.md`: where the last agent left the work. Read `GOAL.md`: run to its done lines, call the owner only on its Calls.
 4. Before writing, read `BUILD-CONTRACT.md`; it binds every path here.
 5. Load only the row's Load first material.
 6. Do the work.
@@ -41,7 +41,7 @@ For the Orchestra view, run `sh "$ICM_HOME/scripts/icm-check.sh" --orchestra-vie
 
 Before your last reply of any task, do step 0, then these four, in order. Skipping one is itself a miss, sev 2. Log it.
 
-0. **State.** Rewrite `STATE.md`: what is in flight, the next action, blockers, decisions waiting, who you are and today's date. The next agent, on any model, starts from that file.
+0. **State.** Rewrite `STATE.md`: what is in flight, the next action, blockers, decisions waiting, who you are and today's date. The next agent, on any model, starts from that file. Then run `sh "$ICM_HOME/scripts/icm-loop.sh" --synthesise .` and fix every line it marks STALE.
 1. **Miss check.** Did you ask for something already available, get corrected by hand, skip a step in your instructions, ship output that needed rework, or run when you should not have (or not run when you should)? Each one is one miss line in `_log/LOOP-LEDGER.md`, shape in that file. Name the rule book, job card or skill at fault, never a person. Name the mechanism, not the feeling. Grep first: a fault already open on that path is not logged twice. A fault that returns after a patch is logged with `RECURRENCE:` in front. Log it even when you recovered. No misses, write nothing.
 2. **Use line.** One per skill or job card this task ran under.
 3. **Placement question.** Did this task produce a procedure, rule or fact that nothing on disk holds? Do not create it. Append a proposal of kind `new` to `_log/FORGE-PROPOSALS.md` at the path `spec/placement.md` gives it, and stop. A human naming the id is what creates it.

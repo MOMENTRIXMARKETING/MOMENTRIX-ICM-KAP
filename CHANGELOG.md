@@ -4,7 +4,15 @@ What changed, newest first. Dates are the day the change merged or, for Unreleas
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- `STATE.md` shipped stale in 2.0.0: it named the release pull request as in flight and the tag as the next action after both were done. The check held the handoff to its shape and its date, never to its claims.
+
+### Added
+
+- `icm-loop.sh --synthesise`: the handoff held to account. It reads the record, `STATE.md` and `wiki/index.md` and writes `SYNTHESIS.md`, a derived page inside the `loop.synthesis_max_lines` ceiling: where things stand, what is owed, what keeps going wrong, what the business uses, the first move, and a STATE CHECK that marks every In Flight and Next Action line HELD or STALE with the evidence quoted. STALE has three causes: a version the line names is a tag on disk, a numbered thing the line names was last seen on a closed line of the record, or the handoff is dated before the newest record line. Every line quotes a line it read. A page a person wrote at that path is never replaced.
+- `icm-check.sh --drift` warns when `SYNTHESIS.md` was built from an older record than the one on disk, and when it marks the handoff STALE.
+- Session Start reads `SYNTHESIS.md` before `STATE.md`. Session Close step 0 regenerates it.
 
 ## 2.0.0
 

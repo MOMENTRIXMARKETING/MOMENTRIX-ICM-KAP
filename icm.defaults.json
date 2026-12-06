@@ -98,6 +98,7 @@
     "wiki_log": "wiki/log.md",
     "forge_proposals": "_log/FORGE-PROPOSALS.md",
     "skill_index": "_log/SKILL-INDEX.md",
+    "synthesis": "SYNTHESIS.md",
     "closes": "_log/closes"
   },
   "loop": {
@@ -108,6 +109,8 @@
     "hole_sev3_count": 1,
     "hole_sev2_count": 2,
     "recurrence_rewrite_count": 2,
-    "check_write_back_uses": 3
+    "check_write_back_uses": 3,
+    "synthesis_max_lines": 40,
+    "closed_words": "closed|shipped|merged|released|tagged|cancelled"
   }
 }
