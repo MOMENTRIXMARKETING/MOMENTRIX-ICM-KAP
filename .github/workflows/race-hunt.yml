@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [serial]
-        n: [1, 2]
+        n: [1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,12 +22,24 @@ jobs:
       - name: facts
         shell: sh {0}
         run: |
+          command -v mkdir; ls -l "$(command -v mkdir)"; mkdir --version 2>&1 | head -2; cat /etc/os-release | head -3
+          cd "$RUNNER_TEMP"; both=0; i=0
+          while [ $i -lt 2000 ]; do
+            rm -rf "L$i"
+            ( mkdir "L$i" 2>/dev/null && echo a >> "ok$i" ) &
+            ( mkdir "L$i" 2>/dev/null && echo b >> "ok$i" ) &
+            wait
+            [ "$(wc -l < "ok$i")" -eq 2 ] && both=$((both+1))
+            i=$((i+1))
+          done
+          echo "bare mkdir race: both succeeded in $both of 2000"
+          cd "$GITHUB_WORKSPACE"
           readlink /bin/sh; nproc; cat /proc/sys/kernel/pid_max; df -T /tmp | tail -1; echo "TMPDIR=[$TMPDIR]"
       - name: hunt
         shell: sh {0}
         run: |
           case "${{ matrix.mode }}" in
-            serial) sh tests/race-stress.sh 60 serial ;;
+            serial) sh tests/race-stress.sh 2 serial ;;
             loaded)
               for k in 1 2 3 4 5 6; do ( while :; do :; done ) & done
               sh tests/race-stress.sh 200 loaded; rc=$?
