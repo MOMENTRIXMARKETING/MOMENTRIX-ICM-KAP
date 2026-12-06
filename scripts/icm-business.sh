@@ -21,7 +21,8 @@ export ICM_HOME
 
 usage() {
     cat <<'ICM_EOF'
-usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [target-dir]
+usage: icm-business.sh [--dry-run] [--pack NAME] [--packs] [--sops]
+                       [--sop FOLDER] [target-dir]
 
 Reads the Functions table in target-dir/BUSINESS.md and creates, for every
 row, the function folder with its job card (CONTEXT.md) and its procedure
@@ -37,6 +38,10 @@ the current directory.
               target-dir/BUSINESS.md when no sheet is there, then build.
               A sheet that exists is kept and the pack is refused
   --packs     list the packs under examples/packs and stop
+  --sops      rehearse every procedure: print each SOP.md as a run sheet with
+              its trigger, owner, number and steps, and say whether it can
+              run. Writes nothing and does no step
+  --sop FOLDER  rehearse the one function in that folder
   -h, --help  this text
 
 Run it before icm-plan.sh and icm-apply.sh, so the workspace map and the
@@ -49,6 +54,8 @@ ICM_EOF
 DRY=0
 TARGET=""
 PACK=""
+SOPS=0
+SOP_ONE=""
 PACKS_DIR="$ICM_HOME/examples/packs"
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -61,6 +68,13 @@ while [ $# -gt 0 ]; do
                 printf '%s\n' "${_pk_n##*/}"
             done
             exit 0 ;;
+        --sops) SOPS=1 ;;
+        --sop)
+            [ $# -ge 2 ] || { printf 'FAIL --sop needs a function folder\n' >&2; exit 2; }
+            SOPS=1
+            SOP_ONE=${2%/}
+            shift ;;
+        --sop=*) SOPS=1; SOP_ONE=${1#--sop=}; SOP_ONE=${SOP_ONE%/} ;;
         --pack)
             [ $# -ge 2 ] || { printf 'FAIL --pack needs a name. List them with --packs\n' >&2; exit 2; }
             PACK="$2"
@@ -148,6 +162,96 @@ put() {
 val() {
     if [ -n "$1" ] && [ "$1" != "-" ]; then printf '%s' "$1"; else printf 'not set'; fi
 }
+
+# ------------------------------------------------------------ rehearsal ---
+# A dry run of the procedures, not of the build. Each SOP.md is read as a run
+# sheet: what fires it, who owns it, the number it moves, the steps in order.
+# A procedure can run when its trigger is set, it has at least one written
+# step, and every path a step names is on disk. Nothing is written and no
+# step is done: every step line is printed as it stands in the file.
+if [ "$SOPS" -eq 1 ]; then
+    R_OK=0
+    R_BAD=0
+    R_SEEN=0
+    R_STEPS="$ICM_TMPDIR/biz.steps"
+    R_TOK="$ICM_TMPDIR/biz.tok"
+    while IFS="$TAB" read -r B_F B_PURPOSE B_TRIGGER B_OWNER B_JUDGED; do
+        [ -n "$B_F" ] || continue
+        if [ -n "$SOP_ONE" ] && [ "$B_F" != "$SOP_ONE" ]; then
+            continue
+        fi
+        R_SEEN=1
+        printf -- '-- %s --\n' "$B_F"
+        R_FILE="$TARGET/$B_F/SOP.md"
+        if [ ! -f "$R_FILE" ]; then
+            printf 'FAIL %s/SOP.md does not exist. run icm-business.sh, it writes one\n\n' "$B_F"
+            R_BAD=$((R_BAD + 1))
+            continue
+        fi
+        R_TRIG=$(awk '/^## / { on = ($0 == "## Trigger"); next } on && NF { print; exit }' "$R_FILE")
+        awk '/^## / { on = ($0 == "## Steps"); next } on && /^[0-9]+\. / { print }' "$R_FILE" > "$R_STEPS"
+        R_N=$(awk 'END { print NR + 0 }' "$R_STEPS")
+        printf 'trigger  %s\n' "$(val "$R_TRIG")"
+        printf 'owner    %s\n' "$(val "$B_OWNER")"
+        R_SC=""
+        if [ -f "$TARGET/SCORECARD.md" ]; then
+            R_SC=$(awk -F '|' -v f="\`$B_F/\`" '
+                function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+                trim($2) == f { printf "%s. target %s, last %s, as of %s", trim($3), trim($4), trim($5), trim($6); exit }
+            ' "$TARGET/SCORECARD.md")
+        fi
+        printf 'judged   %s\n' "$(val "$R_SC")"
+        R_WHY=""
+        case "$R_TRIG" in
+            ""|"not set") R_WHY="its trigger is not set" ;;
+        esac
+        if [ "$R_N" -eq 0 ]; then
+            R_WHY="it has no numbered step under Steps"
+        elif grep -q -F 'Not written yet' "$R_STEPS"; then
+            R_WHY="its steps are not written yet"
+        fi
+        sed 's/^/would    /' "$R_STEPS"
+        # A backticked token with a slash or ending .md is a path claim.
+        awk '{
+            n = split($0, part, "`")
+            for (i = 2; i <= n; i += 2) {
+                t = part[i]
+                if (t ~ /[ <>{}*$|]/) continue
+                if (t ~ /\// || t ~ /\.md$/) print t
+            }
+        }' "$R_STEPS" | awk '!seen[$0]++' > "$R_TOK"
+        R_P=0
+        R_MISS=0
+        while IFS= read -r R_T; do
+            [ -n "$R_T" ] || continue
+            R_P=$((R_P + 1))
+            R_C=${R_T%/}
+            if [ -e "$TARGET/$B_F/$R_C" ] || [ -e "$TARGET/$R_C" ]; then
+                :
+            else
+                printf 'FAIL a step names %s, which is not on disk\n' "$R_T"
+                R_MISS=1
+            fi
+        done < "$R_TOK"
+        if [ -n "$R_WHY" ]; then
+            printf 'FAIL %s/SOP.md cannot run: %s\n\n' "$B_F" "$R_WHY"
+            R_BAD=$((R_BAD + 1))
+        elif [ "$R_MISS" -eq 1 ]; then
+            printf 'FAIL %s/SOP.md cannot run: a path it names is missing\n\n' "$B_F"
+            R_BAD=$((R_BAD + 1))
+        else
+            printf 'ok   %s/SOP.md can run: %d step(s), %d path(s) on disk\n\n' "$B_F" "$R_N" "$R_P"
+            R_OK=$((R_OK + 1))
+        fi
+    done < "$ROWS"
+    if [ "$R_SEEN" -eq 0 ]; then
+        printf 'FAIL BUSINESS.md lists no function in the folder %s\n' "$SOP_ONE" >&2
+        exit 2
+    fi
+    printf '%d procedure(s) can run, %d cannot. Nothing was written and no step was done.\n' "$R_OK" "$R_BAD"
+    [ "$R_BAD" -eq 0 ] || exit 1
+    exit 0
+fi
 
 DEPTS="$ICM_TMPDIR/biz.depts"
 : > "$DEPTS"

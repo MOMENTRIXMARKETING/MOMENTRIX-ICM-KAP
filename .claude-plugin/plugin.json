@@ -1,6 +1,6 @@
 {
   "name": "momentrix-icm-kap-toolkit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Drop a verifiable context layer onto any project. Scaffold or retrofit the ICM five-layer folder architecture, compile an evidence-grounded raw/ and wiki/ pair, and validate typed Orchestra workflows with deterministic views and strict preflight. Your project repo remains the only brain and workspace.",
   "author": {
     "name": "Momentrix Marketing",

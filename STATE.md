@@ -4,11 +4,11 @@ Where the work stands. Read at Session Start, rewritten at Session Close step 0.
 
 ## In Flight
 
-- Pull request 42 carries packs and skill lint and waits on CI. The init command is built on a branch stacked on it.
+- The pull request that carries self running and version 2.0.0.
 
 ## Next Action
 
-- Self running, the next row in `ROADMAP.md`.
+- Tag `v2.0.0` on the merge commit of that pull request, if the tag is not there yet. After that nothing is queued: run the toolkit on a private workspace and let its ledger name the next row.
 
 ## Blockers
 

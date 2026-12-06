@@ -4,7 +4,11 @@ What changed, newest first. Dates are the day the change merged or, for Unreleas
 
 ## Unreleased
 
-Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
+Nothing yet.
+
+## 2.0.0
+
+Released 2026-12-06. One front door, one handoff, an exit that is checked, a business built from its own answers, and a loop that forgets by pointer, rehearses its procedures and replays its record.
 
 ### Fixed
 
@@ -16,6 +20,8 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Added
 
+- `icm-business.sh --sops` and `--sop FOLDER`: a dry run of the procedures. Each `SOP.md` is printed as a run sheet and held to three things: a trigger, a written step, every named path on disk.
+- `icm-loop.sh --replay`: the audit trail walked a day at a time. A malformed `Miss`, `Use` or `Patched` line, a date that is not a day and a scorecard reading with no line in the record that day each fail.
 - `scripts/icm-init.sh`: one command from an empty folder to a checked workspace. It runs the business build, the plan, the apply and the check in order and stops before the apply when the plan needs a decision.
 - `CONTRIBUTING.md` and `SECURITY.md`.
 - Skill lint, under `icm-check.sh --frontmatter`: a mode a skill offers in `argument-hint` and never names in its body warns, and so does a skill with no heading after its frontmatter.

@@ -1,7 +1,7 @@
 {
   "toolkit": "Momentrix ICM KAP Toolkit",
   "slug": "momentrix-icm-kap-toolkit",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "budgets": {
     "IDENTITY.md":        { "target_chars": 3200, "ceiling_chars": 6000 },
     "CONTEXT.root.md":    { "target_chars": 4400, "ceiling_chars": 8000 },
