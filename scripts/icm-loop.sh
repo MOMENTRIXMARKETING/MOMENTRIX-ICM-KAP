@@ -1,7 +1,7 @@
 #!/bin/sh
 # icm-loop.sh - the librarian for the loop.
 #
-# Three jobs, all mechanical, none of them judgment:
+# Four jobs, all mechanical, none of them judgment:
 #   --index   read _log/LOOP-LEDGER.md, every close file under _log/closes and
 #             the workspace, write _log/SKILL-INDEX.md: one row per skill, job
 #             card and rule book, with use counts, open misses, recurrences
@@ -11,6 +11,11 @@
 #   --block   print the Session Close block between markers, for a host that is
 #             not an ICM workspace and needs the write back pasted into whatever
 #             file it loads on every run.
+#   --consolidate  read wiki/ and the record, print a forge proposal for every
+#             pair of table rows that give one fact two values and for every
+#             Outdated block with no pointer, then the months old enough to
+#             roll up. Every evidence line is quoted with its path and line
+#             number. It writes nothing.
 #
 # It writes exactly one file, <target>/_log/SKILL-INDEX.md, and only in --index
 # mode. It never touches the ledger, a rule book, a job card or a skill. The
@@ -35,8 +40,8 @@ set -e
 
 usage() {
     cat <<'ICM_USAGE'
-usage: icm-loop.sh [--index] [--starve] [--block] [--today YYYY-MM-DD]
-                   [-h|--help] [target-dir]
+usage: icm-loop.sh [--index] [--starve] [--block] [--consolidate]
+                   [--today YYYY-MM-DD] [-h|--help] [target-dir]
 
 Compiles the skill index from the ledger, or checks it for starvation, or
 prints the Session Close block. target-dir defaults to the current directory.
@@ -46,6 +51,8 @@ With no mode flag, --index runs.
                   _log/closes, write _log/SKILL-INDEX.md, print it
   --starve        starvation check only, nothing written
   --block         print the Session Close block between its markers, nothing written
+  --consolidate   print a proposal for each wiki contradiction and each Outdated
+                  block with no pointer, then the ledger roll up, nothing written
   --today DATE    count windows back from DATE instead of today (tests, replays)
   -h, --help      this text
 
@@ -77,6 +84,7 @@ while [ $# -gt 0 ]; do
         --index)   set_mode index ;;
         --starve)  set_mode starve ;;
         --block)   set_mode block ;;
+        --consolidate) set_mode consolidate ;;
         --today)
             [ $# -ge 2 ] || { printf 'FAIL --today needs a date\n' >&2; exit 2; }
             TODAY="$2"
@@ -168,6 +176,160 @@ if [ -d "$TARGET/$CLOSES" ]; then
         cat "$_cl_f" >> "$RECORD"
         NCLOSE=$((NCLOSE + 1))
     done < "$CLOSELIST"
+fi
+
+# --------------------------------------------------------- consolidate ---
+# Forget and consolidate, the counting half. Read only. It finds two wiki
+# table rows that give one fact two values, an Outdated block with no
+# pointer, and the months of the record old enough to roll up. Every line
+# it prints as evidence is quoted from a file with its path and line
+# number: it restates, it never writes a fact of its own, and it changes
+# no file. The forge appends the blocks; a human or the forge marks the
+# older line.
+if [ "$MODE" = consolidate ]; then
+    WIKILINES="$ICM_TMPDIR/loop-wiki.$$"
+    WIKILIST="$ICM_TMPDIR/loop-wikilist.$$"
+    : > "$WIKILINES"
+    : > "$WIKILIST"
+    if [ -d "$TARGET/wiki" ] && [ ! -L "$TARGET/wiki" ]; then
+        find "$TARGET/wiki" -type f -name '*.md' | LC_ALL=C sort > "$WIKILIST"
+        while IFS= read -r _co_f; do
+            _co_rel=${_co_f#"$TARGET"/}
+            case "$_co_rel" in
+                wiki/index.md|wiki/log.md) continue ;;
+            esac
+            ICM_REL="$_co_rel" awk '{ print ENVIRON["ICM_REL"] "\t" NR "\t" $0 }' "$_co_f" >> "$WIKILINES"
+        done < "$WIKILIST"
+    fi
+    FORGE=$(icm_key_path "$TARGET" log.forge_proposals "_log/FORGE-PROPOSALS.md") || exit 2
+    _co_next=1
+    if [ -f "$TARGET/$FORGE" ]; then
+        _co_last=$(sed -n "s/^## FP-$TODAY-\\([0-9][0-9]*\\) .*/\\1/p" "$TARGET/$FORGE" | sort -n | tail -n 1)
+        if [ -n "$_co_last" ]; then
+            _co_next=$((${_co_last#0} + 1))
+        fi
+    fi
+    awk -v today="$TODAY" -v archive="$ARCHIVE_DAYS" -v next_id="$_co_next" \
+        -v record="$RECORD" -v ledger="$LEDGER" '
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function isdate(s) { return s ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ }
+function dn(s,   y, m, d, a, yy, mm) {
+    y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
+    a = int((14 - m) / 12); yy = y + 4800 - a; mm = m + 12 * a - 3
+    return d + int((153 * mm + 2) / 5) + 365 * yy + int(yy / 4) - int(yy / 100) + int(yy / 400) - 32045
+}
+function endblock() {
+    if (inq && !qptr) { np++; prel[np] = qrel; pln[np] = qln; ptext[np] = qtext }
+    inq = 0
+}
+function head(path) {
+    nprop++
+    printf "## FP-%s-%02d | %s\n", today, next_id + nprop - 1, path
+    printf "- Status: proposed (unattended run)\n- Kind: edit\n"
+}
+{
+    t = index($0, "\t"); rel = substr($0, 1, t - 1); rest = substr($0, t + 1)
+    t = index(rest, "\t"); ln = substr(rest, 1, t - 1); line = substr(rest, t + 1)
+    if (rel != cur) { endblock(); cur = rel; sec = 0; prevrow = 0 }
+    if (line ~ /^## /) sec++
+    if (line ~ /^>[ \t]*Updated:/) { u = line; sub(/^>[ \t]*Updated:[ \t]*/, "", u); upd[rel] = trim(u) }
+    if (line ~ /^>[ \t]*\*\*Status:[ \t]*(Outdated|Disputed)/) {
+        endblock()
+        retired[rel, sec] = 1
+        if (line ~ /Outdated/) { inq = 1; qptr = 0; qrel = rel; qln = ln; qtext = line }
+    } else if (inq) {
+        if (line ~ /^>/) { if (line ~ /Superseded by/) qptr = 1 }
+        else endblock()
+    }
+    if (line ~ /^\|/) {
+        if (line ~ /^[ \t|:-]+$/) { if (prevrow) drop[prevrow] = 1; prevrow = 0 }
+        else { n++; rrel[n] = rel; rln[n] = ln; rtext[n] = line; rsec[n] = sec; prevrow = n }
+    } else prevrow = 0
+}
+END {
+    endblock()
+    print "# CONSOLIDATE"
+    print ""
+    print "Read only. Every evidence line below is quoted from a file, with its path and line number. Nothing here is a new fact, and no file was changed."
+    print ""
+    print "## Proposals"
+    print ""
+    for (i = 1; i <= n; i++) {
+        if (drop[i] || ((rrel[i], rsec[i]) in retired)) continue
+        row = rtext[i]
+        sub(/^\|[ \t]*/, "", row); sub(/[ \t]*\|[ \t]*$/, "", row)
+        nc = split(row, cell, "|")
+        if (nc < 2) continue
+        val = trim(cell[nc])
+        if (val == "") continue
+        key = ""
+        for (c = 1; c < nc; c++) key = key "|" tolower(trim(cell[c]))
+        if (!(key in first)) { first[key] = i; fval[key] = val; continue }
+        if (fval[key] == val) continue
+        j = first[key]
+        a = rrel[j]; b = rrel[i]
+        head(a)
+        print "- Hole: two wiki lines give one fact two values"
+        printf "- Evidence: `%s:%s` reads `%s`. `%s:%s` reads `%s`.\n", a, rln[j], rtext[j], b, rln[i], rtext[i]
+        if (a != b && isdate(upd[a]) && isdate(upd[b]) && upd[a] != upd[b]) {
+            if (upd[a] < upd[b]) { old = a; new = b } else { old = b; new = a }
+            printf "- Smallest edit: `%s` was updated %s and `%s` was updated %s. Put a `Status: Outdated` block with a `Superseded by` pointer to `%s` in the section of `%s` that holds the line. Change neither value.\n", old, upd[old], new, upd[new], new, old
+        } else {
+            print "- Smallest edit: the files do not say which is newer. Put a `Status: Disputed` block naming both sources in each section that holds a line. Change neither value."
+        }
+        print "- Test that proves it: `icm-loop.sh --consolidate` prints no proposal for these two lines"
+        print ""
+    }
+    for (i = 1; i <= np; i++) {
+        head(prel[i])
+        print "- Hole: a claim is marked Outdated and nothing says what replaced it"
+        printf "- Evidence: `%s:%s` reads `%s`. No line of that block says `Superseded by`.\n", prel[i], pln[i], ptext[i]
+        print "- Smallest edit: add one line to the block, `> Superseded by <the newer source>.`, naming a source on disk"
+        print "- Test that proves it: `icm-loop.sh --consolidate` prints no proposal for this block"
+        print ""
+    }
+    if (nprop == 0) { print "none"; print "" }
+    tnow = dn(today)
+    while ((getline line < record) > 0) {
+        if (line !~ /^\|/) continue
+        nf = split(line, f, "|")
+        d = trim(f[2])
+        if (!isdate(d)) continue
+        mo = substr(d, 1, 7)
+        if (!(mo in mseen)) { mseen[mo] = 1; months[++nm] = mo; mnew[mo] = d }
+        if (d > mnew[mo]) mnew[mo] = d
+        k = trim(f[3])
+        if (k == "Miss") { miss[mo]++; if (trim(f[4]) + 0 >= 3) sev3[mo]++ }
+        else if (k == "Use") use[mo]++
+        else if (k == "Patched") pat[mo]++
+        else if (nf == 7) call[mo]++
+        else task[mo]++
+    }
+    close(record)
+    print "## Ledger roll up"
+    print ""
+    printf "Months whose newest line is more than %d days old. The lines stay in `%s`, which is append only. This is the count, so a reader can skip them.\n\n", archive, ledger
+    print "| Month | Tasks | Calls | Misses | Sev 3 | Uses | Patched |"
+    print "|---|---|---|---|---|---|---|"
+    # months in time order: a simple insertion sort, the list is short
+    for (i = 2; i <= nm; i++) {
+        v = months[i]
+        for (j = i - 1; j >= 1 && months[j] > v; j--) months[j + 1] = months[j]
+        months[j + 1] = v
+    }
+    rolled = 0
+    for (i = 1; i <= nm; i++) {
+        mo = months[i]
+        if (tnow - dn(mnew[mo]) <= archive) continue
+        rolled++
+        printf "| %s | %d | %d | %d | %d | %d | %d |\n", mo, task[mo], call[mo], miss[mo], sev3[mo], use[mo], pat[mo]
+    }
+    if (rolled == 0) print "| none | 0 | 0 | 0 | 0 | 0 | 0 |"
+    print ""
+    printf "%d proposal(s), %d month(s) rolled up.\n", nprop, rolled
+    exit (nprop > 0) ? 1 : 0
+}' "$WIKILINES"
+    exit $?
 fi
 
 # --------------------------------------------------------------- the walk ---

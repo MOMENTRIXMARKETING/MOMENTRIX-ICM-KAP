@@ -1906,6 +1906,61 @@ assert_rc "real work and no miss in the window is starved, exit 1" 1
 assert_out "starvation names the fix, not a rule book" "STARVED"
 assert_nofile "--starve writes no index" "$LP/_log/SKILL-INDEX.md.icm-tmp.$$"
 
+# --- forget and consolidate ---------------------------------------------------
+# A planted contradiction becomes a proposal, and no new fact appears: every
+# row the proposal quotes is in the file it names, and no file changes.
+CO="$WORK/consolidate ws"
+cp -R "$ROOT/examples/trade-business" "$CO"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-12-05 "$CO"
+assert_rc "the worked example holds no contradiction, exit 0" 0
+assert_out "a clean wiki proposes nothing" "0 proposal(s), 1 month(s) rolled up."
+assert_out "a month older than the archive window is one roll up row" "| 2026-09 | 8 | 1 | 1 | 0 | 8 | 0 |"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-10-01 "$CO"
+assert_out "a month inside the archive window is not rolled up" "| none | 0 | 0 | 0 | 0 | 0 | 0 |"
+{
+    printf '# Supplier prices, December\n\n> Sources: EXAMPLE supplier price sheet, 2026-12-01\n> Updated: 2026-12-02\n\n'
+    printf '## The prices\n\n| Item | Unit | Price |\n|---|---|---|\n'
+    printf '| Render mix | 20 kg bag | 15.10 |\n| Washed sand | bulk bag | 68.00 |\n\n'
+    printf '## Old note\n\n> **Status: Outdated** (2026-12-02)\n> The delivery zone changed.\n'
+} > "$CO/wiki/supplier-prices-december.md"
+snapshot "$CO" > "$CO.before"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-12-05 "$CO"
+assert_rc "a planted contradiction exits 1" 1
+assert_out "the contradiction becomes a proposal" "## FP-2026-12-05-01 | wiki/supplier-prices-december.md"
+assert_out "the proposal quotes the new row with its line number" '`wiki/supplier-prices-december.md:10` reads `| Render mix | 20 kg bag | 15.10 |`'
+assert_out "the proposal quotes the old row with its line number" '`wiki/supplier-prices.md:17` reads `| Render mix | 20 kg bag | 14.50 |`'
+assert_out "the older article is the one to mark" 'pointer to `wiki/supplier-prices-december.md` in the section of `wiki/supplier-prices.md`'
+assert_out "an Outdated block with no pointer is its own proposal" "## FP-2026-12-05-02 | wiki/supplier-prices-december.md"
+assert_not_out "a row that agrees is not a contradiction" "Washed sand"
+assert_not_out "a header row is not a fact" "| Item | Unit | Price |"
+snapshot "$CO" > "$CO.after"
+assert_same "consolidate changes no file" "$CO.before" "$CO.after"
+CO_NEW=0
+if grep -F -q '| Render mix | 20 kg bag | 15.10 |' "$CO/wiki/supplier-prices-december.md" \
+    && grep -F -q '| Render mix | 20 kg bag | 14.50 |' "$CO/wiki/supplier-prices.md"; then
+    CO_NEW=1
+fi
+assert_eq "every quoted row is in the file the proposal names, no new fact" "1" "$CO_NEW"
+printf '\n## FP-2026-12-05-03 | _config/voice.md\n- Status: proposed\n' >> "$CO/_log/FORGE-PROPOSALS.md"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-12-05 "$CO"
+assert_out "ids continue from the highest id of the day on file" "## FP-2026-12-05-04 | wiki/supplier-prices-december.md"
+{
+    printf '# Supplier prices\n\n> Updated: 2026-11-03\n\n## The prices\n\n'
+    printf '> **Status: Outdated** (2026-12-02)\n> Superseded by the December sheet. Source: wiki/supplier-prices-december.md.\n\n'
+    printf '| Item | Unit | Price |\n|---|---|---|\n| Render mix | 20 kg bag | 14.50 |\n'
+} > "$CO/wiki/supplier-prices.md"
+printf '# Supplier prices, December\n\n> Updated: 2026-12-02\n\n## The prices\n\n| Item | Unit | Price |\n|---|---|---|\n| Render mix | 20 kg bag | 15.10 |\n' > "$CO/wiki/supplier-prices-december.md"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-12-05 "$CO"
+assert_rc "a superseded section with its pointer is retired, exit 0" 0
+assert_out "the old value stays on the page and nothing is proposed" "0 proposal(s)"
+printf '# A\n\n## T\n\n| Item | Price |\n|---|---|\n| Render Mix | 14.50 |\n' > "$CO/wiki/supplier-prices.md"
+printf '# B\n\n## T\n\n| Item | Price |\n|---|---|\n| render mix | 15.10 |\n' > "$CO/wiki/supplier-prices-december.md"
+run "$SCRIPTS/icm-loop.sh" --consolidate --today 2026-12-05 "$CO"
+assert_rc "two values and no dates still exits 1" 1
+assert_out "with no Updated dates the fix is Disputed, never a guess" 'Put a `Status: Disputed` block naming both sources'
+run "$SCRIPTS/icm-loop.sh" --consolidate --starve "$CO"
+assert_rc "consolidate with a second mode is a usage error" 2
+
 run "$SCRIPTS/icm-loop.sh" --block
 assert_rc "--block prints and exits 0 with no target" 0
 assert_out "the block opens with its start marker" "<!-- ICM-LOOP:START -->"

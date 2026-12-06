@@ -16,6 +16,7 @@ Phase 0 of `ROADMAP.md`: one front door, one handoff, an exit that is checked.
 
 ### Added
 
+- `icm-loop.sh --consolidate`, forgetting by pointer: a forge proposal for every pair of wiki table rows that give one fact two values and for every `Status: Outdated` block with no `Superseded by` line, then a roll up count of the ledger months past `loop.archive_days`. Evidence is quoted with path and line number, nothing is written, and a section that carries a Status block is retired. `skills/icm-forge/SKILL.md` gains the `consolidate` mode.
 - Every worked example now carries layers 4a and 4b: `raw/` with a dated capture, `wiki/` with an article that cites it, and the grounding rule book. The trade example prices materials from its cited article. Invented data, labelled EXAMPLE.
 - The decisions queue, under `--drift`: a line under Decisions Waiting in `STATE.md` names its `Default:` on silence and a `By:` date. No default warns that it waits forever; a passed date warns that the default applies now. `GOAL.md` tells the agent to queue a call that can wait and carry on.
 - The worked trade example runs its job to the last payment across seven dated days, held by the harness. Floor line 5 of `GOAL.md` is met on it.
