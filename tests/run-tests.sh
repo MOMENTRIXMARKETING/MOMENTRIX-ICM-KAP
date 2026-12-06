@@ -1852,6 +1852,40 @@ SPACED_N=$(printf '%s\n' "$OUT" | grep -c -F '01 - research notes' || true)
 PLAIN_N=$(printf '%s\n' "$OUT" | grep -c -F '02_plain' || true)
 assert_eq "a spaced folder is reported exactly as often as a plain one" "$SPACED_N" "$PLAIN_N"
 
+printf '\n%s\n' '-- conformance: routes through folders with spaces (FP-2026-12-06-01) --'
+
+# A routing row that names a folder with a space in it must count as a route.
+# Before the fix the token was dropped on sight, so the job card inside the
+# folder reported "a job card nothing routes to" while the row sat in plain view.
+RS=$(fixture "route spaces")
+mkdir -p "$RS/10 SPACE FOLDER/sub dir" "$RS/20-PLAIN"
+printf '# T\n\nLayer 0.\n' > "$RS/IDENTITY.md"
+{
+    printf '# Root\n\n## Routing\n\n| Need | Go to |\n|---|---|\n'
+    printf '| plain | `20-PLAIN/CONTEXT.md` |\n'
+    printf '| spaced | `10 SPACE FOLDER/CONTEXT.md` |\n'
+    printf '| nested | `10 SPACE FOLDER/sub dir/CONTEXT.md` |\n'
+    printf '| link | [x](10%%20SPACE%%20FOLDER/CONTEXT.md) |\n'
+} > "$RS/CONTEXT.md"
+for d in "10 SPACE FOLDER" "10 SPACE FOLDER/sub dir" "20-PLAIN"; do
+    printf '# C\n\n## Routing\n\n| a | b |\n' > "$RS/$d/CONTEXT.md"
+done
+run "$SCRIPTS/icm-check.sh" --only routes "$RS"
+assert_rc "a routing row that names a folder with spaces passes the routes check" 0
+assert_not_out "no job card in a spaced folder is reported as unrouted" "nothing routes to"
+assert_not_out "no spaced route is reported as a path that does not exist" "routes to a path that does not exist"
+
+# A file missing from a real spaced folder is still a dead route.
+printf '| gone | `10 SPACE FOLDER/gone.md` |\n' >> "$RS/20-PLAIN/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --only routes "$RS"
+assert_rc "a missing file in a spaced folder fails the routes check" 1
+assert_out "the missing spaced path is named whole" "10 SPACE FOLDER/gone.md"
+
+# A backticked phrase of prose is not a route claim.
+printf '# C\n\n## Routing\n\n| a | b |\n| prose | `go to Some Place/` and `run the check here` |\n' > "$RS/20-PLAIN/CONTEXT.md"
+run "$SCRIPTS/icm-check.sh" --only routes "$RS"
+assert_rc "a backticked phrase with spaces is not read as a route" 0
+
 printf '\n%s\n' '-- conformance: malformed block --'
 
 # A CLAUDE.md whose end marker was hand-deleted must COLLIDE and lose nothing.
